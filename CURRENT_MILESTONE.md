@@ -1,5 +1,16 @@
 # SameScale Product — Current Milestone
 
+## SameScale 2.0 P1.5 · Studio 事件阅读与诊断 · 2026-12-23 UTC
+
+[启动与隐私](docs/v2/P15.md) · [研究](docs/v2/P15_RESEARCH.md) · [设计系统](studio/DESIGN.md) · [三版截图与独立验收](docs/qa/studio-reader-20261223/README.md) · [检查记录](docs/qa/studio-reader-20261223/checks.json)
+
+从已有 Studio 的 bbda40a 继续，实施、测试和独立 AI 验收版本为 `f264b5f810884e8ba55d21e6d7aeab521271b2b8`。后续仅补文档与证据。v2 本地提交，main 保持 e491090，未推送或部署。
+
+- 新增关键事件、配对行联动、异常定位与可调分栏。修复放大后截断配对的问题。无可靠时钟时只表达顺序。索引独立于报告。两例在两种来源标记下的四份报告摘要与 P1 一致。
+- 字幕案例默认定位第 46 条失败，56 条中可筛出 10 条关键事件。受控 exec 的 21 条中可筛出 4 条，包含同命令恢复和声明候选，交付仍未验证。Hook 与 SWE 仅重读历史材料。
+- 独立环境 Python 16 项、文档与 CI 路由 13 项、Studio Vitest 22 项通过。静态检查、生产构建、Chromium 临时和私有流程通过。冻结文件 442 项未变。独立核验者另启服务复跑字幕案例，通过本机单次诊断验收。
+- 未做空缓存安装、全仓回归、远端 CI、人工盲测或新增模型评测。未验证总体准确率和因果关系，未进入 P2。
+
 ## SameScale 2.0 P1.5 · Studio 本机单次诊断 · 2026-12-23 UTC
 
 [启动与隐私](docs/v2/P15.md) · [设计研究](docs/v2/P15_RESEARCH.md) · [设计系统](studio/DESIGN.md) · [前后对照和验收](docs/qa/studio-p15-20261223/README.md) · [版本与检查](docs/qa/studio-p15-20261223/checks.json)

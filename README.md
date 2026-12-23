@@ -4,7 +4,7 @@
 
 在 v2 工作树运行 **`./samescale`**，打开 [Studio](http://127.0.0.1:48715)。首次需要 uv、Python 3.12.14、Node 24.18.1 至 24.x 及依赖源或缓存。直接观察真实历史案例，或选择一份已获准的 Codex JSONL。临时模式无需数据库服务和模型密钥。用 `./samescale --private` 启用单人报告库。
 
-[使用与隐私](docs/v2/P15.md) · [重构前后截图](docs/qa/studio-p15-20261223/README.md) · [设计系统](studio/DESIGN.md) · [研究与取舍](docs/v2/P15_RESEARCH.md)
+[使用与隐私](docs/v2/P15.md) · [重构前后截图](docs/qa/studio-reader-20261223/README.md) · [设计系统](studio/DESIGN.md) · [研究与取舍](docs/v2/P15_RESEARCH.md)
 
 ## 旧版产品与历史材料
 
