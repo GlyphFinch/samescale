@@ -1,5 +1,24 @@
 # SameScale Product — Current Milestone
 
+## SameScale 2.0 P0 · 研究与设计完成，停在文档阶段 · 2026-12-23 UTC
+
+v2 工作树基线 `e491090b748bfab653466cf2e3fe8f03220bcc64`。[产品蓝图](docs/PROJECT_BLUEPRINT.md)
+给出用户、流程、首版和阶段边界。附 [七份研究](docs/v2/RESEARCH.md)、
+[1.0 审计](docs/v2/AUDIT.md)、[架构与数据契约](docs/v2/ARCHITECTURE.md)、
+[案例推演与验收](docs/v2/VALIDATION.md)。下方旧里程碑保留当时语境。对外能力没有变化。
+
+- 核对六个源码仓库和一个项目页的冻结版本，比对 TraceDance v2 的 PDF 与文本共 37 页。
+  复算 AutoFA 随库分类、TraceTrial 的 54 次记录和 TwinEnv 任务分布。其他作者报告、示例和测试断言按来源标示，未执行参考项目。
+- 核对 V6 的 630 个槽、SWE 混合批次 30 行、原生 Hook、字幕任务中断与 MiniShop 公开投影。
+  按固定提交核算 LectureLens P3.4/P4 和知原 P5/P6。核查时 LectureLens 分支前移，所引四个文件无变化。
+  未访问 Git 外私有验收原件，未把历史样本作为新盲测。
+- 自检修正源码引用结束行，研究与审计中 86 处带行号路径通过存在性和范围检查。新增相对链接、
+  表格、JSON 示例、阶段编号、变更范围及空白检查通过。用 Python 标准库直接运行
+  3 项历史蓝图契约和 4 项文档相关 CI 路由测试，7 项通过、无跳过。
+  release、docs/evidence、docs/recruiter 共 442 个受保护文件与 Git 基线字节一致。
+- 以上仅为 P0 文档自检。未启动 P1、产品运行、数据库、模型评测、真实 Agent、Judge 或远端 CI。
+  未提交、推送或部署。产品验收 V01–V16 与实验 X1–X4 均未执行，拟议阈值尚待验证。
+
 
 ## Current state — MiniShop first-real closeout — 2026-10-18 (Asia/Shanghai)
 
