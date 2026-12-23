@@ -106,6 +106,12 @@ def project_receipt(manifest: bytes, raw: bytes, pkg: TaskPackage, before: str, 
         and m.task_id == pkg.definition.id
         and m.task_version == pkg.definition.version
     )
+    mounts = m.security.mounts
+    require(
+        len(mounts) == 2
+        and {x.destination for x in mounts} == {"/workspace", "/verifier"}
+        and all(not x.read_write and x.mount_type == "bind" for x in mounts)
+    )
     require(m.stdout.digest == m.stdout_stream_digest == "sha256:" + sha(raw))
     payload = decode(raw)
     require(
@@ -286,7 +292,38 @@ def collect(root: Path, plan: Data, pin: str) -> Data:
     return assemble(plan, pin, runs)
 
 
-async def regrade(root: Path, batch: Data, target: Path) -> None:
+def export_receipts(root: Path, batch: Data, target: Path, repeat: Path | None = None) -> None:
+    """Opt-in private bundle. Include the original controls and both sets of grades."""
+    files: Data = {}
+
+    def add(folder: Path, record: Data) -> None:
+        base = folder / "receipts" / record["run"]
+        raw = snapshot(base / "manifest.json")
+        require(sha(raw) == record["manifest"])
+        files[record["manifest"]] = dict(
+            manifest=raw.decode(), stdout=snapshot(base / "stdout.txt").decode()
+        )
+
+    def grades(folder: Path, data: Data) -> None:
+        validate(data)
+        for row in data["runs"].values():
+            if row.get("receipt"):
+                add(folder, row["receipt"])
+        verify_archive(data, data["id"], files)
+
+    validate(batch)
+    for case in batch["plan"]["cases"]:
+        for control in ("negative", "positive"):
+            add(root, case[control])
+    grades(repeat or root, batch)
+    if repeat:
+        old = decode(snapshot(root / "batch.json"))
+        compare_regrade(old, batch)
+        grades(root, old)
+    write(target, files)
+
+
+async def regrade(root: Path, batch: Data, target: Path, receipts: Path | None = None) -> None:
     require(batch["runs"] and all(r.get("receipt") for r in batch["runs"].values()))
     target.mkdir(mode=0o700)
     runs = {}
@@ -298,6 +335,8 @@ async def regrade(root: Path, batch: Data, target: Path) -> None:
     diff = compare_regrade(batch, new)
     write(target / "batch.json", new)
     write(target / "diff.json", diff)
+    if receipts:
+        export_receipts(root, new, receipts, target)
     print(json.dumps(diff))
 
 
@@ -332,8 +371,9 @@ def verify_archive(batch: Data, pin: str, receipts: Data) -> Data:
         receipts=checked,
         **{
             k: v
-            for k, v in compare(batch).items()
-            if k in ("decision", "eligible", "observed", "physical")
+            for k, v in compare(batch, source="local_receipts").items()
+            if k
+            in ("source", "source_authenticated", "decision", "eligible", "observed", "physical")
         },
     )
 
@@ -385,14 +425,15 @@ def main() -> None:
     batch = collect(root, plan, args.pin)
     if args.action == "regrade":
         require(args.out and decode(snapshot(root / "batch.json")) == batch)
-        asyncio.run(regrade(root, batch, args.out.resolve()))
+        asyncio.run(regrade(root, batch, args.out.resolve(), args.receipts))
         return
-    result = compare(batch)
+    result = compare(batch, source="local_receipts")
     bundle = None
     if args.previous:
         previous = decode(snapshot(args.previous.absolute()))
         bundle = {"history": [*previous.get("history", [previous]), batch]}
-        result = review(bundle)
+        result = review(bundle, source="local_receipts")
+        result["history_source"] = "unverified_previous"
     target = root
     if args.out:
         target = args.out.resolve()
@@ -401,6 +442,8 @@ def main() -> None:
     if bundle:
         write(target / "history.json", bundle)
     write(target / "report.json", result)
+    if args.receipts:
+        export_receipts(root, batch, args.receipts)
     print(batch["id"], result["decision"])
 
 

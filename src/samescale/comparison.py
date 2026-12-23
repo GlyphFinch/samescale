@@ -302,10 +302,19 @@ def summary(rows: list[Data]) -> Data:
     f = sum(x["value"] == 0 for x in rows)
     counts = Counter(x["status"] for x in rows)
     claims = Counter(x["run"]["result"]["claim"] for x in rows if x["run"] and x["run"]["result"])
+    receipts = sum(claims.values())
+    evaluated_pass = sum(
+        row["value"] is not None and row["run"]["result"]["claim"] == "PASS" for row in rows
+    )
     bill = ledger(rows)
     return dict(
         P=len(rows),
-        S=sum(claims.values()),
+        # An intent precedes process creation. Without an exit record even startup is unknown.
+        S=receipts if receipts == bill["attempts"] else None,
+        results=receipts,
+        start_unknown=bill["attempts"] - receipts,
+        evaluated_pass_claims=evaluated_pass,
+        pending_pass_claims=claims["PASS"] - evaluated_pass,
         E=w + f,
         W=w,
         F=f,
@@ -324,12 +333,17 @@ def summary(rows: list[Data]) -> Data:
     )
 
 
-def compare(data: Data) -> Data:
+Source = Literal["upload", "pinned_example", "local_receipts"]
+
+
+def compare(data: Data, *, source: Source = "upload") -> Data:
     b = validate(data)
     pairs = []
     rows: dict[str, list[Data]] = {"A": [], "B": []}
     low = high = 0
-    formal: Counter[str] = Counter()
+    matched: Counter[str] = Counter()
+    # This property belongs to the caller, never to a user-supplied JSON record.
+    pinned = source == "pinned_example"
     for idx, c in enumerate(b.plan.cases):
         a, z = [slot_view(b, idx, s) for s in rows]
         rows["A"].append(a)
@@ -363,9 +377,12 @@ def compare(data: Data) -> Data:
                 else "COMPARABLE"
             )
             if eligibility == "COMPARABLE":
-                formal[change] += 1
+                matched[change] += 1
         else:
             gaps.extend(x["status"] for x in (a, z) if x["value"] is None)
+        if not pinned:
+            gaps.append("unverified_source" if source == "upload" else "unverified_route")
+            eligibility = "BLOCKED"
         if right is not None:
             if not z["run"]["output"]["protected"]:
                 risks.append("protected-files")
@@ -386,7 +403,9 @@ def compare(data: Data) -> Data:
             )
         )
     n = len(pairs)
+    formal = matched if pinned else Counter()
     total = formal.total()
+    count = matched.total()
     decision = (
         "HOLD"
         if any(x["risks"] or x["change"] == "regression" for x in pairs)
@@ -397,8 +416,22 @@ def compare(data: Data) -> Data:
     arms = {s: summary(v) for s, v in rows.items()}
     costs = None
     x, y = arms["A"], arms["B"]
+    complete = x["results"] == y["results"] == n
+    workload = {
+        k: y["usage"][k] - x["usage"][k]
+        if complete and not x["missing"].get(k) and not y["missing"].get(k)
+        else None
+        for k in (
+            "input_tokens",
+            "cached_input_tokens",
+            "output_tokens",
+            "reasoning_output_tokens",
+            "provider_requests",
+        )
+    }
+    workload["ms"] = y["ms"] - x["ms"] if complete else None
     if (
-        x["S"] == y["S"] == n
+        complete
         and len(x["costs"]) == 1
         and x["costs"].keys() == y["costs"].keys()
         and not any(t["missing"].get("cost") for t in (x, y))
@@ -406,6 +439,14 @@ def compare(data: Data) -> Data:
         tariff = next(iter(x["costs"]))
         costs = {tariff: y["costs"][tariff] - x["costs"][tariff]}
     return dict(
+        source=source,
+        source_authenticated=False,
+        simulation=dict(
+            matched=count,
+            delta=(matched["rescue"] - matched["regression"]) / count if count else None,
+            changes=dict(matched),
+        ),
+        workload_delta=workload,
         cost_delta_micros=costs,
         id=b.id,
         pin=b.pin,
@@ -454,21 +495,22 @@ def compare_regrade(before: Data, after: Data) -> Data:
     return dict(
         before=a.id,
         after=b.id,
-        checks_repeated=len(old),
+        receipts_repeated=len(old),
+        checks_repeated=sum(len(x.receipt.checks) for x in a.runs.values() if x.receipt),
         new_agent_samples=0,
         changes=changes,
         decision="HOLD" if changes else "UNCHANGED",
     )
 
 
-def review(data: Data) -> Data:
+def review(data: Data, *, source: Source = "upload") -> Data:
     """Compare one batch, or follow pinned check identities across a chain of batches."""
     if "history" not in data:
-        return compare(data)
+        return compare(data, source=source)
     history = data["history"]
     require(set(data) == {"history"} and isinstance(history, list) and 2 <= len(history) <= 12)
     require(all(isinstance(b, dict) for b in history))
-    reports = [compare(b) for b in history]
+    reports = [compare(b, source=source) for b in history]
     seen: set[str] = set()
     state: dict[tuple[str, str, str], str] = {}
     changes = []

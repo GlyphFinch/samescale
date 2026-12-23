@@ -4,7 +4,11 @@ type Metric = Record<string, number>
 type Conditions = Record<string, boolean>
 type Arm = {
   P: number
-  S: number
+  S: number | null
+  results: number
+  start_unknown: number
+  evaluated_pass_claims: number
+  pending_pass_claims: number
   E: number
   W: number
   F: number
@@ -48,6 +52,9 @@ export type Pair = {
   eligibility: string
 }
 export type Report = {
+  source: 'upload' | 'pinned_example'
+  source_authenticated: false
+  simulation: { matched: number; delta: number | null }
   id: string
   pin: string
   plan: {
@@ -67,6 +74,7 @@ export type Report = {
   delta: number | null
   bounds: number[]
   observed: Metric
+  workload_delta: Record<string, number | null>
   cost_delta_micros: Metric | null
   prior_cli?: {
     attempts: { source: string; state: string; elapsed_seconds: number }[]
@@ -94,6 +102,7 @@ export const labels: Record<string, string> = {
   COMPARABLE: '可比',
   PARTIAL: '部分可比',
   BLOCKED: '不可比',
+  unverified_source: '导入来源未认证',
   model: '缺模型回执',
   environment: '缺运行环境摘要',
   model_drift: '模型变化',
@@ -139,4 +148,11 @@ export function check(row: Row, key: string) {
   return (key === '@protected' ? row.run?.output?.protected : row.run?.receipt?.checks[key])
     ? '通过'
     : '失败'
+}
+
+export function signedDelta(value: number | null, duration = false) {
+  if (value == null) return '未知'
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  if (duration && value && Math.abs(value) < 100) return sign + Math.abs(value) + ' ms'
+  return sign + (duration ? seconds(Math.abs(value)) : Math.abs(value).toLocaleString('en-US'))
 }

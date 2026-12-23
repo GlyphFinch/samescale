@@ -55,7 +55,8 @@ def check(page, url, out):
     expect(main.locator(".scope")).to_contain_text("ss-p3-review-03")
     picker = main.locator("input[type=file]")
     picker.set_input_files(QA / "batch.json")
-    expect(main).to_contain_text("来源未认证")
+    expect(main).to_contain_text("来源未认证 · 仅试算")
+    expect(main.locator("article")).to_contain_text("包内记录失败")
     main.locator("select").select_option("contract")
     with page.expect_download() as export:
         click("导出报告")
@@ -65,6 +66,8 @@ def check(page, url, out):
         and report["id"] == json.loads((QA / "batch.json").read_bytes())["id"]
     )
     assert report["eligible"] == 0 and report.get("prior_cli") is None
+    assert report["source"] == "upload" and report["source_authenticated"] is False
+    assert all(pair["eligibility"] == "BLOCKED" for pair in report["pairs"])
     picker.set_input_files(QA / "plan.json")
     expect(page.get_by_role("alert")).to_contain_text("实验包校验失败")
     click("两批跟踪")

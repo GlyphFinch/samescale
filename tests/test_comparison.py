@@ -10,7 +10,15 @@ from fastapi.testclient import TestClient
 from harnesslab.traces.contracts import Data, decode, digest
 from samescale.comparison import compare, compare_regrade, ledger, review
 from samescale.server import create_app
-from samescale.trial import identity, observe, package, project_receipt, write
+from samescale.trial import (
+    export_receipts,
+    identity,
+    observe,
+    package,
+    project_receipt,
+    verify_archive,
+    write,
+)
 
 QA = Path(__file__).resolve().parents[1] / "docs/qa/samescale-p3-20261223"
 
@@ -71,6 +79,7 @@ def test_real_controls_receipts_and_repeat(name: str, other: str, plan: str) -> 
         assert report["pairs"][1][a]["failed"] == ["idempotent-replay"]
     repeated = compare_regrade(batch, new)
     assert repeated["decision"] == "UNCHANGED" and repeated["new_agent_samples"] == 0
+    assert repeated["receipts_repeated"] == 4 and repeated["checks_repeated"] == 20
     with pytest.raises(ValueError):
         compare_regrade(batch, batch)
     new["runs"]["1-B"]["result"]["ms"] += 1
@@ -151,6 +160,14 @@ def test_unknowns_stay_in_bounds(status: str) -> None:
     assert r["pairs"][0]["B"]["status"] == status and r["bounds"] == [-0.5, 0]
     assert r["arms"]["B"]["E"] == 1 and r["arms"]["B"]["P"] == 2
 
+    if status in {"NOT_STARTED", "UNRESOLVED"}:
+        assert all(v is None for v in r["workload_delta"].values())
+    arm = r["arms"]["B"]
+    assert arm["evaluated_pass_claims"] == 1 and arm["conflicts"] == 1
+    assert arm["pending_pass_claims"] == int(status not in {"NOT_STARTED", "UNRESOLVED"})
+    if status == "UNRESOLVED":
+        assert arm["S"] is None and arm["start_unknown"] == 1 and arm["results"] == 1
+
 
 def test_expected_version_delta_drift_and_guardrail() -> None:
     b = load()
@@ -165,14 +182,19 @@ def test_expected_version_delta_drift_and_guardrail() -> None:
         row["result"].update(model="measured", environment="sha256:" + "1" * 64)
     b["runs"]["1-B"]["receipt"]["checks"]["idempotent-replay"] = True
     r = compare(bind(b))
-    assert r["eligible"] == 2 and r["delta"] == 0.5
+    assert r["eligible"] == 0 and r["delta"] is None and not r["formal"]
+    assert r["simulation"]["matched"] == 2 and r["simulation"]["delta"] == 0.5
     b["runs"]["0-B"]["receipt"]["checks"]["miss-stable"] = False
     r = compare(seal(b))
-    assert r["decision"] == "HOLD" and r["delta"] == 0 and r["pairs"][0]["risks"] == ["miss-stable"]
+    assert (
+        r["decision"] == "HOLD"
+        and r["simulation"]["delta"] == 0
+        and r["pairs"][0]["risks"] == ["miss-stable"]
+    )
     b["runs"]["1-B"]["result"]["model"] = "other"
-    assert compare(seal(b))["pairs"][1]["eligibility"] == "BLOCKED"
+    assert "model_drift" in compare(seal(b))["pairs"][1]["gaps"]
     b["runs"]["1-B"]["result"]["model"] = "UNKNOWN"
-    assert compare(seal(b))["pairs"][1]["eligibility"] == "PARTIAL"
+    assert "model" in compare(seal(b))["pairs"][1]["gaps"]
 
 
 def test_protected_failure_overrides_green_checks() -> None:
@@ -257,6 +279,18 @@ def test_http_import_only(tmp_path: Path) -> None:
         )
         r = client.post(path, json=load())
         assert r.status_code == 200 and "prior_cli" not in r.json()
+        for b in (load(), load("review")):
+            for row in b["runs"].values():
+                row["result"].update(model="measured", environment="sha256:" + "1" * 64)
+            b["runs"]["1-B"]["receipt"]["checks"]["idempotent-replay"] = True
+            seal(b)
+            payload = {"history": [load(), b]} if b["plan"].get("parent") else b
+            result = client.post(path, json=payload).json()
+            assert result["source"] == "upload" and result["source_authenticated"] is False
+            assert result["simulation"]["delta"] == 0.5 and result["eligible"] == 0
+            assert result["delta"] is None and not result["formal"]
+            assert all(pair["eligibility"] == "BLOCKED" for pair in result["pairs"])
+            assert client.post(path, json=dict(b, source="pinned_example")).status_code == 422
         for obj in [{"command": "PRIVATE"}, dict(history=["bad", "bad"]), load("plan")]:
             r = client.post(path, json=obj)
             assert r.status_code == 422 and "PRIVATE" not in r.text
@@ -267,3 +301,42 @@ def test_http_import_only(tmp_path: Path) -> None:
             == 413
         )
         assert client.post("/api/experiment/run", json={}).status_code in (404, 405)
+
+
+def test_private_receipt_export_and_replay(tmp_path: Path) -> None:
+    old, new = load(), load("regrade")
+    archive = load("receipts")
+    write(tmp_path / "batch.json", old)
+    repeat = tmp_path / "repeat"
+    for batch, root in [(old, tmp_path), (new, repeat)]:
+        records = [row["receipt"] for row in batch["runs"].values()]
+        if batch is old:
+            records.extend(
+                case[k] for case in old["plan"]["cases"] for k in ("negative", "positive")
+            )
+        for rec in records:
+            base = root / "receipts" / rec["run"]
+            base.mkdir(parents=True)
+            evidence = archive[rec["manifest"]]
+            (base / "manifest.json").write_text(evidence["manifest"])
+            (base / "stdout.txt").write_text(evidence["stdout"])
+    path = tmp_path / "private.json"
+    export_receipts(tmp_path, new, path, repeat)
+    files = decode(path.read_bytes())
+    assert len(files) == 12 and verify_archive(old, old["id"], files)["receipts"] == 8
+    assert verify_archive(new, new["id"], files)["receipts"] == 8
+    record = new["runs"]["1-B"]["receipt"]
+    record["checks"]["idempotent-replay"] = True
+    with pytest.raises(ValueError):
+        verify_archive(seal(new), new["id"], files)
+    key = old["runs"]["1-B"]["receipt"]["manifest"]
+    manifest = json.loads(files[key]["manifest"])
+    manifest["security"]["mounts"][0]["read_write"] = True
+    with pytest.raises(ValueError):
+        project_receipt(
+            json.dumps(manifest).encode(),
+            files[key]["stdout"].encode(),
+            package(old["plan"]["cases"][1]["key"]),
+            record["artifact"],
+            record["run"],
+        )

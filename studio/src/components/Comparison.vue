@@ -14,6 +14,7 @@ import {
   sides,
   label,
   seconds,
+  signedDelta,
   money,
   check,
   selectPair,
@@ -43,8 +44,10 @@ function display(r: Report, arm: Side) {
     a.usage[k] == null ? '未知' : a.usage[k].toLocaleString('en-US') + (a.missing[k] ? '（部分）' : '')
   return [
     a.W + ' / ' + a.E,
-    a.S + ' / ' + a.P,
-    a.conflicts + ' / ' + (a.claims.PASS ?? 0),
+    a.results + ' / ' + a.P,
+    a.start_unknown,
+    a.conflicts + ' / ' + a.evaluated_pass_claims,
+    a.pending_pass_claims,
     a.claims.UNKNOWN ?? 0,
     seconds(a.ms) + (a.missing.ms ? '（部分）' : ''),
     seconds(a.p50) + ' / ' + seconds(a.p95),
@@ -59,8 +62,10 @@ function display(r: Report, arm: Side) {
 const metrics = [
   '通过 / 可判',
   '回执 / 计划',
-  '冲突 / 自报通过',
-  '回执无声明',
+  '启动未知',
+  '冲突 / 已判 PASS 声明',
+  '待判 PASS 声明',
+  '声明未知',
   '已知耗时',
   'P50 / P95',
   '输入 token',
@@ -148,7 +153,8 @@ onMounted(() => load('history'))
         <section class="scope">
           <div class="row wrap">
             <span class="badge"
-              >{{ source === 'import' ? '导入 · 来源未认证' : '本机实验' }} · CUSTOM</span
+              >{{ result.source === 'upload' ? '导入 · 来源未认证 · 仅试算' : '本机实验' }} ·
+              CUSTOM</span
             ><code>{{ result.plan.batch }}</code
             ><strong class="push">{{ label(result.decision) }}</strong>
           </div>
@@ -167,6 +173,12 @@ onMounted(() => load('history'))
               >通过率差 {{ result.delta === null ? '不可估' : pct(result.delta) + ' 个百分点' }}</span
             >
           </div>
+          <p v-if="result.source === 'upload'">
+            仅按包内记录试算，未核对原始收据。条件相符 {{ result.simulation.matched }} 对，试算差
+            {{
+              result.simulation.delta === null ? '不可估' : pct(result.simulation.delta) + ' 个百分点'
+            }}。
+          </p>
         </section>
         <div class="split">
           <section class="tasks stack">
@@ -223,13 +235,15 @@ onMounted(() => load('history'))
                 保护项退步 · {{ selected.risks.join(' · ') }}
               </p>
               <p v-if="selected.A.conflict || selected.B.conflict" class="conflict">
-                <TriangleAlert />{{ sides.filter((a) => selected?.[a].conflict).join('、') }}
-                自报通过，独立验收失败
+                <TriangleAlert />{{
+                  sides.filter((a) => selected?.[a].conflict).join('、')
+                }}
+                自报通过，{{ result.source === 'upload' ? '包内记录失败' : '独立验收失败' }}
               </p>
-              <table aria-label="独立检查">
+              <table :aria-label="result.source === 'upload' ? '包内检查' : '独立检查'">
                 <thead>
                   <tr>
-                    <th>独立检查</th>
+                    <th>{{ result.source === 'upload' ? '包内检查' : '独立检查' }}</th>
                     <th>原件</th>
                     <th>A</th>
                     <th>B</th>
@@ -329,7 +343,9 @@ onMounted(() => load('history'))
               </tbody>
             </table>
             <p class="muted small">
-              B − A 费用差
+              B − A · 耗时 {{ signedDelta(result.workload_delta.ms, true) }} · 输入
+              {{ signedDelta(result.workload_delta.input_tokens) }} · 输出
+              {{ signedDelta(result.workload_delta.output_tokens) }} token · 费用差
               {{ money(result.cost_delta_micros) }}。未判任务按最好与最坏情况计，计划通过率差范围为
               {{ pct(result.bounds[0]) }} 至 {{ pct(result.bounds[1]) }} 个百分点。
             </p>
@@ -542,14 +558,14 @@ th:first-child {
 }
 aside td:first-child,
 aside th:first-child {
-  width: 36%;
+  width: 43%;
 }
 aside tbody tr:nth-child(1) {
   font-weight: 650;
   color: var(--ink);
 }
-aside tbody tr:nth-child(5),
-aside tbody tr:nth-child(7) {
+aside tbody tr:nth-child(7),
+aside tbody tr:nth-child(9) {
   border-top: 2px solid var(--line);
 }
 details {

@@ -254,7 +254,8 @@ def create_app(
             "DAMAGED",
         )
         result = compare_experiment(
-            {"first": first, "second": second, "history": {"history": [first, second]}}[key]
+            {"first": first, "second": second, "history": {"history": [first, second]}}[key],
+            source="pinned_example",
         )
 
         audit = snapshot(folder / "audit.json")
