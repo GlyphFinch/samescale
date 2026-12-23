@@ -4,7 +4,19 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .contracts import Data, Event, Invalid, Review, Source, Trace, digest, require, sha, snapshot
+from .contracts import (
+    MAX_BYTES,
+    Data,
+    Event,
+    Invalid,
+    Review,
+    Source,
+    Trace,
+    digest,
+    require,
+    sha,
+    snapshot,
+)
 from .legacy import historical, normalized, verified
 from .parse import parse_lines
 
@@ -216,8 +228,14 @@ def observations(t: Trace, review: Review | None) -> list[Data]:
     return out
 
 
-def project(s: Source) -> Data:
-    raw = snapshot(Path(s.path))
+def project(s: Source, *, upload: bytes | None = None) -> Data:
+    if upload is None:
+        raw = snapshot(Path(s.path))
+    else:
+        # A browser stream cannot supply trusted metadata, a path or verifier inputs.
+        require(s == Source(path=""), "INVALID_POLICY")
+        require(0 < len(upload) <= MAX_BYTES, "SIZE_LIMIT")
+        raw = upload
     pin = sha(raw)
     require(not s.review or s.review.source_sha256 == pin, "REVIEW_CHANGED")
     require(
@@ -282,9 +300,9 @@ def project(s: Source) -> Data:
     return result
 
 
-def analyze(s: Source) -> Data:
+def analyze(s: Source, *, upload: bytes | None = None) -> Data:
     try:
-        return project(s)
+        return project(s, upload=upload)
     except Invalid:
         raise
     except (
