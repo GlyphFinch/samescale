@@ -26,6 +26,7 @@ from harnesslab.demo.integrity import DemoIntegrityError, load_bundle
 from harnesslab.external_evidence.api import router as external_evidence_router
 from harnesslab.local_execution.api import router as local_execution_router
 from harnesslab.local_plans.api import router as local_plans_router
+from harnesslab.traces.api import router as trace_router
 
 
 def create_app(*, workbench_dist: Path | None = None) -> FastAPI:
@@ -92,6 +93,7 @@ def create_app(*, workbench_dist: Path | None = None) -> FastAPI:
 
     application.include_router(local_configuration_router, prefix="/api")
     application.include_router(local_plans_router, prefix="/api")
+    application.include_router(trace_router, prefix="/api")
     application.include_router(external_evidence_router, prefix="/api")
     application.include_router(code_snapshots_router, prefix="/api")
     application.include_router(local_execution_router, prefix="/api")

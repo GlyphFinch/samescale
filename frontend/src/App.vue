@@ -9,6 +9,7 @@ import WorkbenchBrand from '@/components/WorkbenchBrand.vue'
 initializeLocale()
 const route = useRoute()
 const titles: Record<string, [string, string]> = {
+  traces: ['轨迹诊断', 'Trace diagnosis'],
   runs: ['我的运行', 'My runs'], 'external-evidence': ['导入运行记录', 'Import run evidence'], 'external-evidence-detail': ['已保存外部运行证据', 'Saved external evidence'],
   'local-plans': ['验收任务', 'Acceptance tasks'], 'local-plan-detail': ['已保存验收任务计划', 'Saved acceptance task plan'],
   analyst: ['调查首页', 'Investigation home'], 'public-demo': ['公开演示', 'Public demo'],
@@ -18,7 +19,7 @@ const titles: Record<string, [string, string]> = {
   'experiment-detail': ['实验详情', 'Experiment details'], overview: ['总览', 'Overview'], settings: ['设置', 'Settings'],
 }
 const title = computed(() => { const pair = titles[String(route.name)]; return pair ? c(...pair) : String(route.meta.title ?? route.name ?? 'Workbench') })
-const coreRoute = computed(() => ['runs', 'external-evidence', 'external-evidence-detail', 'run-detail', 'settings'].includes(String(route.name)))
+const coreRoute = computed(() => ['runs', 'traces', 'external-evidence', 'external-evidence-detail', 'run-detail', 'settings'].includes(String(route.name)))
 const mobileNavOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 const navigationPanel = ref<HTMLElement | null>(null)
@@ -42,6 +43,7 @@ function navigationKeydown(event: KeyboardEvent) {
 const navigation = computed(() => [
   { label: c('工作台', 'Workbench'), items: [
     { to: '/runs', label: c('我的运行', 'My runs'), icon: House },
+    { to: '/traces', label: c('轨迹诊断', 'Trace diagnosis'), icon: DataAnalysis },
     { to: '/external-runs', label: c('导入运行记录', 'Import run evidence'), icon: Files },
     { to: '/plans', label: c('验收任务', 'Acceptance tasks'), icon: Document },
     { to: '/settings', label: c('设置', 'Settings'), icon: Setting },
