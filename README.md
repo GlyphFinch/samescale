@@ -1,10 +1,12 @@
 # SameScale
 
-## SameScale 2.0 · 本机轨迹诊断
+## SameScale 2.0 · 本机轨迹诊断与跨运行回归
 
 在 v2 工作树运行 **`./samescale`**，打开 [Studio](http://127.0.0.1:48715)。首次需要 uv、Python 3.12.14、Node 24.18.1 至 24.x 及依赖源或缓存。直接观察真实历史案例，或选择一份已获准的 Codex JSONL。临时模式无需数据库服务和模型密钥。用 `./samescale --private` 启用单人报告库。
 
 [使用与隐私](docs/v2/P15.md) · [重构前后截图](docs/qa/studio-reader-20261223/README.md) · [设计系统](studio/DESIGN.md) · [研究与取舍](docs/v2/P15_RESEARCH.md)
+
+P2 在 Studio 中汇总获准历史运行的重复症状，展示证据引用和未判分母，经人工复核后生成固定回归集。使用方式、离线核验和限制见 [P2 指南](docs/v2/P2.md) 与 [P2 验收及截图](docs/qa/samescale-p2-20261223/README.md)。`./samescale-eval` 可独立复核已冻结套件，不启动 Agent、模型或检查环境。
 
 ## 旧版产品与历史材料
 
