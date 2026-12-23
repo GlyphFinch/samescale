@@ -449,6 +449,10 @@ onMounted(() => load(area.value))
       </div>
       <template v-if="frozen"
         ><p class="small">请单独保管完整集和摘要。给检测器只提供输入包。</p>
+        <p v-if="pack.rule === 'claim'" class="small muted">
+          要验证新 Agent，请下载完整集，使用本机 samescale-trial freeze 另选授权任务。生成 batch.json
+          后可在「版本对照」导入。
+        </p>
         <div class="row wrap">
           <button class="outline" @click="exportSuite(pack, true)"><Download />仅导出输入</button
           ><button class="primary push" @click="exportSuite(pack, false)"><Download />下载完整集</button>

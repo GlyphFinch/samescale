@@ -2,6 +2,7 @@
 import {
   Search,
   ScanLine,
+  ArrowLeftRight,
   Plus,
   LockKeyhole,
   Sun,
@@ -51,6 +52,13 @@ const symbols = [ClosedCaption, GitPullRequestArrow, BookOpen, FunctionSquare]
         @click="$emit('open', 'issues')"
       >
         <ScanLine />跨运行发现
+      </button>
+      <button
+        class="discovery"
+        :aria-current="active === 'compare' ? 'page' : undefined"
+        @click="$emit('open', 'compare')"
+      >
+        <ArrowLeftRight />版本对照
       </button>
       <h3 class="row">历史案例 <span class="divider" /></h3>
       <button
