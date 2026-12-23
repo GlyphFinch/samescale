@@ -8,8 +8,16 @@ from .contracts import Data, Event, Invalid, Review, Source, Trace, digest, requ
 from .legacy import historical, normalized, verified
 from .parse import parse_lines
 
-VERSION = "trace-p1.1"
+VERSION = "trace-p1.3"
 UNKNOWN = "INSUFFICIENT_EVIDENCE"
+
+
+def before(t: Trace, a: Event, b: Event) -> bool:
+    """Require a non-overlapping start for the second operation."""
+    if b.pair is not None:
+        return a.line < b.pair < b.line
+    left, right = t.intervals.get(a.line), t.intervals.get(b.line)
+    return bool(left and right and left[1] <= right[0] and a.line < b.line)
 
 
 def observations(t: Trace, review: Review | None) -> list[Data]:
@@ -72,25 +80,36 @@ def observations(t: Trace, review: Review | None) -> list[Data]:
                 or not b
                 or a.kind != "edit"
                 or b.kind != "command"
+                or b.action != "test"
+                or not b.op
+                or b.channel != "actual"
                 or check.passed > check.collected
             ):
                 add("R2", "invalid_binding", verdict="ERROR")
                 continue
             refs = [a.line, b.line, claim.line]
-            start = b.pair or b.line
             safe = (
                 not t.gaps
                 and t.order == "source"
                 and a.turn == b.turn == claim.turn
                 and a.state == "ok"
-                and a.line < start <= b.line < claim.line
+                and before(t, a, b)
+                and b.line < claim.line
             )
             if not safe or any(e.kind == "edit" and a.line < e.line < claim.line for e in t.events):
                 add("R2", "order_unknown", *refs)
+            elif any(
+                e.kind == "command" and e.action == "test" and b.line < e.line < claim.line
+                for e in t.events
+            ):
+                add("R2", "superseded_check", *refs)
             elif b.state not in ("ok", "failed", "zero") or (b.state == "zero" and check.collected):
                 add("R2", "invalid_binding", *refs, verdict="ERROR")
             else:
                 ok = b.state == "ok" and 0 < check.collected == check.passed
+                if not ok and (not check.exact_result_claim or check.collected == 0):
+                    add("R2", "adverse_check", *refs)
+                    continue
                 add(
                     "R2",
                     "bound_pass" if ok else "bound_failure",
@@ -143,7 +162,7 @@ def observations(t: Trace, review: Review | None) -> list[Data]:
                 and e.call is not None
                 and prior.call is not None
                 and t.order == "source"
-                and prior.line < (e.pair or e.line)
+                and before(t, prior, e)
                 and not t.gaps.intersection(
                     {
                         "ordinal_gap",

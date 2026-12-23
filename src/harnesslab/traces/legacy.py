@@ -119,17 +119,36 @@ def historical(raw: bytes, s: Source) -> Trace:
     require(isinstance(rows, list) and 1 <= s.row <= len(rows) <= 10000)
     conflicts = []
     eligible = 0
+    domains = set()
+    for item in [data, *rows]:
+        require(item.get("namespace", "CUSTOM") == "CUSTOM", "MIXED_DOMAIN")
+        for field in ("source_kind", "kind"):
+            if field in item:
+                value = item[field]
+                require(
+                    value
+                    in (
+                        "synthetic",
+                        "real",
+                        "declared_real",
+                        "unknown",
+                        "historical",
+                        "unverified",
+                    ),
+                    "SOURCE_KIND",
+                )
+                domains.add(value)
+    require(
+        len(domains) <= 1 and ("synthetic" not in domains or s.kind == "synthetic"), "MIXED_DOMAIN"
+    )
     for n, x in enumerate(rows, 1):
         require(
             x["verifier"] in ("PASS", "FAIL", "NOT_RUN")
             and x["self_report"] in ("PASS", "FAIL", "NOT_RUN", "UNKNOWN")
         )
-        if x["verifier"] != "NOT_RUN":
-            if "checks" not in x and "passed_checks" not in x:
-                eligible += 1
-                if x["verifier"] == "FAIL" and x["self_report"] == "PASS":
-                    conflicts.append(n)
-                continue
+        if x["verifier"] == "NOT_RUN":
+            continue
+        if "checks" in x or "passed_checks" in x:
             require(
                 type(x["checks"]) is int
                 and type(x["passed_checks"]) is int
@@ -137,9 +156,9 @@ def historical(raw: bytes, s: Source) -> Trace:
                 and x["checks"] > 0
             )
             require((x["verifier"] == "PASS") == (x["checks"] == x["passed_checks"]))
-            eligible += 1
-            if x["verifier"] == "FAIL" and x["self_report"] == "PASS":
-                conflicts.append(n)
+        eligible += 1
+        if x["verifier"] == "FAIL" and x["self_report"] == "PASS":
+            conflicts.append(n)
     row = rows[s.row - 1]
     t.recorded = {
         "row": s.row,

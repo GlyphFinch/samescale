@@ -85,6 +85,7 @@ class Strict(BaseModel):
 class Check(Strict):
     edit: Line
     result: Line
+    exact_result_claim: bool = False
     collected: int = Field(ge=0, le=10**7)
     passed: int = Field(ge=0, le=10**7)
 
@@ -166,6 +167,7 @@ class Trace:
     def __init__(self, fmt: str) -> None:
         self.format = fmt
         self.events: list[Event] = []
+        self.intervals: dict[int, tuple[int, int]] = {}
         self.gaps: set[str] = set()
         self.order = "source"
         self.execution = "UNKNOWN"

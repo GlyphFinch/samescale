@@ -13,13 +13,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from harnesslab.api.app import create_app
+from harnesslab.episodes.hooks import encode
 from harnesslab.external_evidence import service
 from harnesslab.traces.contracts import Check, Data, Invalid, Policy, Review, Source, digest, sha
 from harnesslab.traces.evaluate import UNKNOWN, analyze
 from tests.local_plan_helpers import HEADERS, TOKEN
 from tests.test_external_evidence import policy_file
 from tests.test_external_evidence_generic import generic_source
-from tests.test_verified_hook_synthetic import _bundle
+from tests.test_verified_hook_synthetic import _bundle, _index, _passing_bundle, _write
 
 ROOT = Path(__file__).resolve().parents[1] / "docs/evidence"
 START = {"type": "turn.started"}
@@ -59,6 +60,8 @@ def test_projection_is_closed_and_refuses_bad_inputs(tmp_path: Path) -> None:
     report = analyze(s)
     assert report == analyze(s)
     assert "PRIVATE" not in json.dumps(report)
+    path.write_bytes(path.read_bytes().replace(b"PRIVATE", rb"\u0050RIVATE"))
+    assert "PRIVATE" not in json.dumps(analyze(s))
     assert report["delivery"]["verdict"] == "NOT_VERIFIED"
     assert reasons(report)["same_command_ok"]["refs"] == [4, 8]
     assert reasons(report)["same_command_ok"]["intervening_edit"] == 6
@@ -144,9 +147,9 @@ def test_reviewed_checks_are_scoped(tmp_path: Path) -> None:
     s = stream(tmp_path / "log", EDIT, {**OK, "aggregated_output": "no tests ran"}, DONE)
     assert (
         reasons(reviewed(s, claim=7, checks=[Check(edit=4, result=6, collected=0, passed=0)]))[
-            "bound_failure"
+            "adverse_check"
         ]["verdict"]
-        == "FAIL"
+        == UNKNOWN
     )
     s = stream(tmp_path / "log", OK, EDIT, DONE)
     assert (
@@ -274,7 +277,10 @@ def test_code_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.integration
 async def test_private_store(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, database_url: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    database_url: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     path = tmp_path / "input"
     s = stream(path, OK, DONE)
@@ -321,11 +327,26 @@ async def test_private_store(
         )
         assert first.status_code == second.status_code == 200 and first.json() == second.json()
         assert "PRIVATE" not in first.text
+        async with engine.connect() as conn:
+            stored = (
+                (
+                    await conn.execute(
+                        text("select report from v2_trace_report where id=:key"), dict(key=key)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        assert stored == [first.json()["report"]]
+        assert "PRIVATE" not in json.dumps(stored)
+        assert "PRIVATE" not in caplog.text and TOKEN not in caplog.text
         assert (await client.get(url + "/" + key)).json() == first.json()
         path.write_bytes(raw.replace(b"PRIVATE_ARG", b"OTHER"))
         another = (await client.post(api + "preview", json={"number": 1})).json()
         conflict = await client.post(url, json=dict(number=1, approval=another["id"]))
         assert conflict.json()["error"]["code"] == "SOURCE_CONFLICT"
+        assert (await client.get(url + "/" + another["id"])).status_code == 404
+        assert (await client.get(url + "/" + key)).json() == first.json()
         async with engine.begin() as conn:
             await conn.execute(
                 text("update v2_trace_report set report='{}' where id=:key"), dict(key=key)
@@ -335,6 +356,16 @@ async def test_private_store(
             await client.delete(url + "/" + key, headers={"Content-Type": "application/json"})
         ).status_code == 200
         assert (await client.get(url + "/" + key)).status_code == 404
+        path.write_bytes(raw)
+        assert (await client.post(url, json=body)).status_code == 200
+        async with engine.begin() as conn:
+            await conn.execute(
+                text("update v2_trace_report set expires=now() where id=:key"), dict(key=key)
+            )
+        assert (await client.get(url + "/" + key)).status_code == 404
+        assert (
+            await client.delete(url + "/" + key, headers={"Content-Type": "application/json"})
+        ).status_code == 200
     await engine.dispose()
 
 
@@ -366,3 +397,138 @@ def test_concurrent_edits_missing_pairs_and_mixed_threads(tmp_path: Path) -> Non
     path.write_text("\n".join([*rows, rows[0]]))
     with pytest.raises(Invalid):
         analyze(s)
+
+
+def test_review_cannot_turn_arbitrary_commands_into_proof(tmp_path: Path) -> None:
+    path = tmp_path / "input"
+    for command in [
+        "ls",
+        "pytest || true",
+        "pytest; echo ok",
+        "echo -c pytest",
+        "python -c pytest",
+        "npm echo test",
+    ]:
+        s = stream(path, EDIT, {**OK, "command": command}, DONE)
+        c = Check(edit=4, result=6, collected=3, passed=3)
+        assert reasons(reviewed(s, claim=7, checks=[c]))["invalid_binding"]["verdict"] == "ERROR"
+    for command in ["/bin/bash -lc 'pytest -q'", "uv run pytest", "npm run test"]:
+        s = stream(path, EDIT, {**OK, "command": command}, DONE)
+        c = Check(edit=4, result=6, collected=3, passed=3)
+        assert reasons(reviewed(s, claim=7, checks=[c]))["bound_pass"]["verdict"] == "PASS"
+    s = stream(path, EDIT, FAIL, OK, DONE)
+    negative = Check(edit=4, result=6, collected=3, passed=2, exact_result_claim=True)
+    assert (
+        reasons(reviewed(s, claim=9, checks=[negative]))["superseded_check"]["verdict"] == UNKNOWN
+    )
+    s = stream(path, EDIT, FAIL, DONE)
+    assert reasons(reviewed(s, claim=7, checks=[negative]))["bound_failure"]["verdict"] == "FAIL"
+    broad = negative.model_copy(update={"exact_result_claim": False})
+    assert reasons(reviewed(s, claim=7, checks=[broad]))["adverse_check"]["verdict"] == UNKNOWN
+
+
+@pytest.mark.parametrize("mode", ["duplicate", "missing", "outside", "overlap", "both"])
+def test_session_ambiguous_completions(tmp_path: Path, mode: str) -> None:
+    path = tmp_path / "input"
+
+    def row(t: str, **kw: Any) -> Data:
+        return {"type": "event_msg", "payload": {"type": t, **kw}}
+
+    def item(ident: str | None, code: int, start: int) -> Data:
+        return row(
+            "item_completed",
+            item=dict(type="CommandExecution", id=ident, command=["pytest"], exit_code=code),
+            started_at_ms=start,
+            completed_at_ms=start + 10,
+        )
+
+    rows = [{"type": "session_meta", "payload": {"id": "example"}}, row("task_started")]
+    if mode == "both":
+        rows.extend(
+            [
+                row("exec_command_begin", call_id="a", command=["pytest"]),
+                row("exec_command_end", call_id="a", exit_code=1, command=["pytest"]),
+            ]
+        )
+    rows.append(item("a", 1, 10))
+    if mode == "outside":
+        rows.append(row("task_complete"))
+    rows.append(
+        item({"duplicate": "a", "missing": None}.get(mode, "b"), 0, 12 if mode == "overlap" else 30)
+    )
+    if mode != "outside":
+        rows.append(row("task_complete"))
+    path.write_text("\n".join(map(json.dumps, rows)))
+    r = analyze(Source(path=str(path)))
+    assert r["summary"]["recovered"] == 0
+    if mode in ("duplicate", "both"):
+        assert "duplicate_id" in r["gaps"]
+        assert r["summary"]["commands"] == (1 if mode == "duplicate" else 2)
+
+
+@pytest.mark.parametrize(
+    "field,first,second",
+    [
+        ("namespace", "OFFICIAL", "CUSTOM"),
+        ("kind", "real", "synthetic"),
+        ("source_kind", "synthetic", "historical"),
+    ],
+)
+def test_mixed_report_is_not_aggregated(
+    tmp_path: Path, field: str, first: str, second: str
+) -> None:
+    path = tmp_path / "report"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "rows": [
+                    {"self_report": "PASS", "verifier": "PASS", field: k} for k in (first, second)
+                ],
+            }
+        )
+    )
+    with pytest.raises(Invalid, match="MIXED_DOMAIN"):
+        analyze(Source(path=str(path), format="report"))
+
+
+@pytest.mark.parametrize("mutation", ["timeout", "zero", "duplicate", "mismatch"])
+def test_bad_hook_cannot_supply_verdict(tmp_path: Path, mutation: str) -> None:
+    _, root, _ = _passing_bundle(tmp_path)
+    path = root / "verifier-run/stdout.txt"
+    report = json.loads(path.read_bytes())
+    required = [c["name"] for c in report["checks"]]
+    manifest_path = root / "verifier-run/manifest.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    if mutation == "timeout":
+        manifest["timed_out"] = True
+    elif mutation == "zero":
+        report["checks"] = []
+    elif mutation == "duplicate":
+        report["checks"].append(report["checks"][0])
+    else:
+        manifest["workspace_input_digest"] = "sha256:" + "0" * 64
+    _write(path, encode(report))
+    manifest["stdout"]["digest"] = manifest["stdout_stream_digest"] = "sha256:" + sha(
+        path.read_bytes()
+    )
+    _write(manifest_path, encode(manifest))
+    s = Source(
+        path=str(root / "bundle.json"),
+        format="hook",
+        kind="synthetic",
+        required_checks=required,
+        bundle_sha256=_index(root)[7:],
+    )
+    with pytest.raises(Invalid):
+        analyze(s)
+
+
+async def test_public_mode_blocks_even_configured_operator(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HARNESSLAB_LOCAL_CONFIGURATION_TOKEN", TOKEN)
+    monkeypatch.setenv("HARNESSLAB_PUBLIC_DEMO_MANIFEST", "disabled")
+    async with AsyncClient(
+        transport=ASGITransport(app=create_app()), base_url="http://localhost", headers=HEADERS
+    ) as client:
+        assert (await client.get("/api/v2/traces/sources")).status_code == 403
+        assert (await client.post("/api/v2/traces/preview", json={"number": 1})).status_code == 403

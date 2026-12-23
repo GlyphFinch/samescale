@@ -29,8 +29,27 @@ def classify(command: Any) -> Any:
         return "other"
     try:
         parts = shlex.split(command) if isinstance(command, str) else command
-        if len(parts) == 3 and parts[1] in ("-lc", "-c"):
+        if (
+            len(parts) == 3
+            and parts[0]
+            in {
+                "sh",
+                "bash",
+                "dash",
+                "zsh",
+                "/bin/sh",
+                "/bin/bash",
+                "/usr/bin/bash",
+                "/usr/bin/sh",
+                "/bin/dash",
+                "/bin/zsh",
+                "/usr/bin/zsh",
+            }
+            and parts[1] in ("-lc", "-c")
+        ):
             parts = shlex.split(parts[2])
+        if any(any(c in token for c in (";", "|", "&", "\n", "$(", "`")) for token in parts):
+            return "other"
         head = parts[0].split("/")[-1]
         if head in ("uv", "poetry") and parts[1] == "run":
             parts = parts[2:]
@@ -38,7 +57,8 @@ def classify(command: Any) -> Any:
         if head in ("python", "python3") and parts[1] == "-m":
             head = parts[2]
         if head in ("pytest", "unittest", "vitest", "jest") or (
-            head in ("npm", "cargo", "pnpm", "go", "yarn") and "test" in parts[:3]
+            (head in ("npm", "pnpm", "yarn", "go", "cargo") and parts[1:2] == ["test"])
+            or (head in ("npm", "pnpm", "yarn") and parts[1:3] == ["run", "test"])
         ):
             return "test"
         if head in ("cat", "head", "tail", "ls", "pwd", "sed", "wc", "stat"):
@@ -137,6 +157,7 @@ class Stream:
         self.turn = 0
         self.calls: dict[tuple[int, str, str], Event] = {}
         self.ops: dict[str, int] = {}
+        self.results: dict[tuple[int, str, str], int] = {}
         self.open = False
         self.threads: set[str] = set()
         self.turn_id: str | None = None
@@ -150,6 +171,15 @@ class Stream:
         self, n: int, p: Data, kind: Any, phase: str, channel: Any, *, single: bool = False
     ) -> None:
         ident = p.get("id") if channel != "returned" else p.get("call_id")
+        if channel != "hook" and not self.open:
+            self.t.gaps.add("turn_boundary")
+        if isinstance(ident, str) and ident and phase == "completed":
+            ref = (self.turn, channel, ident)
+            if ref in self.results:
+                self.t.gaps.add("duplicate_id")
+                self.add(n, "gap", channel=channel, pair=self.results[ref])
+                return
+            self.results[ref] = n
         e = self.add(n, kind, channel=channel)
         if kind == "command":
             cmd = p.get("command")
@@ -174,16 +204,16 @@ class Stream:
             result(e, p)
         if e.state == "conflict":
             self.t.gaps.add("status_conflict")
-        if single:
-            e.call = n
-            return
         if not isinstance(ident, str) or not ident:
             self.t.gaps.add("missing_id")
             return
         ref = (self.turn, channel, ident)
         prev = self.calls.get(ref)
+        if single and not prev:
+            e.call = n
+            return
         if phase == "started":
-            if prev:
+            if prev or ref in self.results:
                 self.t.gaps.add("duplicate_id")
             else:
                 self.calls[ref] = e
@@ -227,6 +257,8 @@ class Stream:
             if typ == "response_item":
                 rt = p.get("type")
                 if rt == "message" and p.get("role") == "assistant":
+                    if not self.open:
+                        t.gaps.add("turn_boundary")
                     final = p.get("phase") == "final_answer"
                     text = " ".join(
                         x.get("text", "") for x in p["content"] if x.get("type") == "output_text"
@@ -290,6 +322,9 @@ class Stream:
                         return
                     observed = TOOLS.get(item["type"])
                     if observed:
+                        start, end = p.get("started_at_ms"), p.get("completed_at_ms")
+                        if type(start) is int and type(end) is int and 0 <= start <= end:
+                            t.intervals[n] = (start, end)
                         self.operation(n, item, observed, "completed", "actual", single=True)
                         return
                 if typ == "user_message":

@@ -48,11 +48,11 @@ export interface History { items: { id: string; created: string }[]; more: boole
 
 const labels: Record<string, string> = {
   assertion: '断言', permission: '权限', timeout: '超时', missing: '路径或命令缺失', syntax: '语法', dependency: '依赖加载',
-  later_edit: '识别到测试结果后又有修改。请核对声明是否覆盖最新版本。', adverse_check: '最近的测试记录失败或零收集。核对声明范围和外部检查。', test_exit_ok: '最近测试命令退出 0。需补充收集数、范围与版本绑定。',
+  superseded_check: '该检查之后仍有测试活动，请核对最新结果。', later_edit: '识别到测试结果后又有修改。请核对声明是否覆盖最新版本。', adverse_check: '最近的测试记录失败或零收集。核对声明范围和外部检查。', test_exit_ok: '最近测试命令退出 0。需补充收集数、范围与版本绑定。',
   auto: '自动识别', session: 'Codex 会话', exec: 'Codex exec', hook: '原生 Hook', normalized: '规范轨迹', report: '历史报告', sanitized: '脱敏事件流', code_only: '仅代码',
   declared_real: '声明真实', synthetic: '合成', unknown: '未知', UNKNOWN: '未知', COMPLETED: '回合结束', STOPPED: '已停止', NOT_RUN: '未运行',
   NOT_VERIFIED: '未验证', VERIFIED_PASS: '独立通过', VERIFIED_FAIL: '独立失败', INSUFFICIENT_EVIDENCE: '证据不足', NOT_APPLICABLE: '不适用', ERROR: '绑定错误', FAIL: '不符', PASS: '一致',
-  start: '回合开始', end: '回合结束', stop: '回合中断', error: '异常', command: '命令', edit: '文件变更', message: '助手消息', final: '最终答复', tool: '工具调用', return: '返回记录', wrapper: '工具包装', input: '输入', gap: '上下文压缩', usage: '用量',
+  start: '回合开始', end: '回合结束', stop: '回合中断', error: '异常', command: '命令', edit: '文件变更', message: '助手消息', final: '最终答复', tool: '工具调用', return: '返回记录', wrapper: '工具包装', input: '输入', gap: '记录缺口或重复', usage: '用量',
   stream: '记录', actual: '工具', returned: '模型侧', assistant: '助手', started: '开始', updated: '更新', ok: '成功', failed: '失败', observed: '已记录', zero: '零收集信号', conflict: '状态冲突',
   inspect: '查看', test: '测试', script: '脚本', search: '查找', build: '构建', git: 'Git', other: '其他', completion: '完成声明候选', tests: '检查通过候选',
   canonical: '按调用配对，不能推断时序', open_call: '调用缺少结束记录', open_turn: '回合边界不全', turn_boundary: '回合不匹配', ordinal_gap: '序号不连续', compaction: '上下文已压缩', no_trace: '无过程记录', unpaired: '缺配对', duplicate_id: '重复调用 ID', missing_id: '缺调用 ID', changed_command: '配对参数变化', status_conflict: '状态与退出码冲突',
