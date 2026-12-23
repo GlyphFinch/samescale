@@ -3,7 +3,6 @@ import {
   Search,
   Plus,
   LockKeyhole,
-  FolderOpen,
   Sun,
   Moon,
   Keyboard,
@@ -24,6 +23,7 @@ defineEmits<{
   action: [key: 'search' | 'import' | 'unlock' | 'help' | 'lock' | 'theme' | 'hide']
 }>()
 const isMac = /Mac/.test(navigator.platform)
+const descriptions = ['字幕语言元数据修复', '幂等写入与冲突处理', '声明与验收冲突', '声明与验收冲突']
 const symbols = [ClosedCaption, GitPullRequestArrow, BookOpen, FunctionSquare]
 </script>
 <template>
@@ -44,17 +44,21 @@ const symbols = [ClosedCaption, GitPullRequestArrow, BookOpen, FunctionSquare]
       </button>
     </div>
     <nav>
-      <h3>历史案例</h3>
+      <h3 class="row">历史案例 <span class="divider" /></h3>
       <button
         v-for="(item, i) in examples"
         :key="item.key"
+        class="case"
+        :aria-label="item.name"
         :aria-current="item.key === active ? 'page' : undefined"
         @click="$emit('open', item.key)"
       >
-        <component :is="symbols[i]" />{{ item.name }}<i v-if="active === item.key" class="push" />
+        <component :is="symbols[i]" /><span class="caption"
+          >{{ item.name }}<small>{{ descriptions[i] }}</small></span
+        ><i v-if="active === item.key" class="push" />
       </button>
       <h3 class="row">
-        我的轨迹<button
+        我的轨迹<span class="divider" /><button
           v-if="library"
           class="icon push"
           aria-label="锁定并清空预览"
@@ -107,23 +111,51 @@ aside {
   background: var(--sidebar);
   border-right: 1px solid var(--line);
 }
+.caption {
+  display: grid;
+  text-align: left;
+  font-weight: 580;
+  gap: 1px;
+}
+.caption small {
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--muted);
+}
+nav .case:not(.icon) {
+  height: 58px;
+  gap: 11px;
+  margin-block: 2px;
+}
+nav .case > svg {
+  align-self: start;
+  margin-top: 11px;
+  width: 17px;
+  height: 17px;
+}
+.divider {
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+  margin-right: 9px;
+}
 .brand {
   height: 58px;
   padding: 0 13px 0 20px;
   color: var(--ink);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 690;
   letter-spacing: -0.8px;
   gap: 9px;
   flex: none;
 }
 .tools {
-  padding: 18px 14px 0;
+  padding: 12px 14px 0;
   gap: 9px;
 }
 button:not(.icon) {
   width: 100%;
-  height: 36px;
+  height: 37px;
   gap: 10px;
   font-size: 13.5px;
   justify-content: start;

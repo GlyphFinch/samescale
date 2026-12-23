@@ -52,8 +52,11 @@ export function preview(input: Input, token: string, approval?: string) {
   return request<Report>('file', token, 'POST', input, approval)
 }
 export function download(data: Report) {
+  const { keyLines: _index, ...evidence } = data
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(evidence, null, 2)], { type: 'application/json' }),
+  )
   a.download = 'samescale-' + data.id.slice(0, 12) + '.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 3000)

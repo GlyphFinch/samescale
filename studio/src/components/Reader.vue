@@ -2,6 +2,7 @@
 import { ref, nextTick, computed } from 'vue'
 import {
   TimerOff,
+  CircleHelp,
   ShieldCheck,
   Terminal,
   Files,
@@ -16,15 +17,23 @@ import {
   ArrowRight,
   ScanSearch,
 } from '@lucide/vue'
+import SplitHandle from '@/design/SplitHandle.vue'
 import Activity from './Activity.vue'
 import EventList from './EventList.vue'
 import Inspector from './Inspector.vue'
 import { label, type TraceData } from '@/domain/trace'
-const props = defineProps<{ report: TraceData; line: number; title: string; agent: string }>()
+const props = defineProps<{
+  report: TraceData
+  line: number
+  title: string
+  agent: string
+  keyLines?: number[]
+}>()
 const emit = defineEmits<{ select: [n: number]; source: [] }>()
 const list = ref<InstanceType<typeof EventList>>()
 const panel = ref<InstanceType<typeof Inspector>>()
 const activity = ref<InstanceType<typeof Activity>>()
+const ratio = ref(57)
 const root = ref<HTMLElement>()
 const mobile = ref<'log' | 'inspect'>('inspect')
 const recorded = computed(() => props.report.recorded)
@@ -58,10 +67,10 @@ async function key(k: string) {
   if (k === 'j' || k === 'k') list.value?.move(k === 'j' ? 1 : -1)
   if (k === '[' || k === ']') activity.value?.next(k === ']' ? 1 : -1)
 }
-defineExpose({ key, select })
+defineExpose({ key, select, focus: () => root.value?.focus() })
 </script>
 <template>
-  <main ref="root" class="reader" :class="{ 'show-log': mobile === 'log' }">
+  <main ref="root" tabindex="-1" class="reader" :class="{ 'show-log': mobile === 'log' }">
     <header>
       <div class="row heading">
         <h1>{{ title }}</h1>
@@ -94,7 +103,10 @@ defineExpose({ key, select })
           "
           @click="emit('source')"
         >
-          <ShieldCheck />{{ delivery.verdict === 'NOT_VERIFIED' ? '验收未验证' : label(delivery.verdict)
+          <ShieldCheck v-if="delivery.verdict === 'VERIFIED_PASS'" /><CircleHelp
+            v-else-if="delivery.verdict === 'NOT_VERIFIED'"
+          /><CircleAlert v-else />{{
+            delivery.verdict === 'NOT_VERIFIED' ? '验收未验证' : label(delivery.verdict)
           }}<ChevronRight />
         </button>
       </div>
@@ -125,10 +137,11 @@ defineExpose({ key, select })
         <ScanSearch />详情与诊断
       </button>
     </div>
-    <div class="split" :class="{ summary: !report.events.length }">
+    <div class="split" :style="{ '--ratio': ratio + '%' }" :class="{ summary: !report.events.length }">
       <EventList
         v-if="report.events.length"
         ref="list"
+        :key-lines="keyLines"
         :report
         :line
         @select="(n) => select(n, false)"
@@ -164,6 +177,7 @@ defineExpose({ key, select })
         >
         <button class="link" @click="emit('source')">核对来源摘要 <ChevronRight /></button>
       </article>
+      <SplitHandle v-if="report.events.length" v-model="ratio" />
       <Inspector
         :report
         :line
@@ -183,10 +197,11 @@ defineExpose({ key, select })
   flex: 1;
 }
 header {
-  padding: 25px var(--gutter) 21px;
+  padding: 20px var(--gutter) 18px;
 }
 .heading {
   gap: 12px;
+  flex-wrap: wrap;
 }
 .byline {
   margin-top: 9px;
@@ -208,10 +223,24 @@ header {
 }
 .split {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(365px, 1fr);
+  grid-template-columns: clamp(340px, var(--ratio), 100% - 350px) 0 minmax(0, 1fr);
   flex: 1;
   border-top: 1px solid var(--line);
   min-height: 0;
+}
+.summary {
+  grid-template-columns: minmax(0, 1.2fr) minmax(345px, 1fr);
+}
+@media (max-height: 500px) and (min-width: 741px) {
+  .reader {
+    overflow-y: auto;
+  }
+  .split {
+    min-height: 360px;
+  }
+}
+.reader:focus-visible {
+  outline-offset: -3px;
 }
 .hook {
   margin: 0 var(--gutter) 22px;

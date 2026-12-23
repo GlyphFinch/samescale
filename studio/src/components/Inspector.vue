@@ -45,6 +45,17 @@ const linked = computed(() =>
     (o) => refs(o).includes(props.line) || (pair.value && refs(o).includes(pair.value.line)),
   ),
 )
+const failures = computed(() =>
+  props.report.order === 'source' ? props.report.events.filter(isFailure) : [],
+)
+const nearby = computed(() => {
+  const pos = failures.value.findIndex((e) => e.line >= props.line)
+  const start = Math.max(
+    0,
+    Math.min((pos < 0 ? failures.value.length : pos) - 2, failures.value.length - 5),
+  )
+  return failures.value.slice(start, start + 5)
+})
 const limit = ref(16)
 const rules = computed(() => props.report.observations.slice(0, limit.value))
 const detailRef = (n: number) => lineLabel(props.report, n)
@@ -136,8 +147,7 @@ defineExpose({ inspect })
             ><dt>命令标识</dt>
             <dd>
               <button class="related" @click="emit('related', event.op)" title="查看同一命令的所有记录">
-                <code>{{ commandId(event.op) }}</code
-                ><Search />
+                <code>{{ commandId(event.op) }}</code><Search />
               </button></dd
           ></template>
           <template v-if="event.hint"
@@ -185,6 +195,25 @@ defineExpose({ inspect })
             </p>
           </template>
         </div>
+        <section v-if="failures.length > 1" class="failures" aria-label="异常定位">
+          <h3 class="row">
+            异常定位
+            <small class="muted push"
+              >{{ failures.length > 5 ? '附近 5 处 · ' : '' }}共 {{ failures.length }} 处</small
+            >
+          </h3>
+          <button
+            v-for="f in nearby"
+            :key="f.line"
+            :aria-current="line === f.line ? 'true' : undefined"
+            @click="emit('select', f.line)"
+          >
+            <CircleX class="danger" /><code>{{ detailRef(f.line) }}</code>
+            <span class="cut">{{ f.hint ? label(f.hint) : eventLabel(f) }}</span>
+            <code class="push" v-if="f.exit !== undefined">exit {{ f.exit }}</code>
+            <small v-else class="push">{{ stateLabel(f) }}</small><ChevronRight />
+          </button>
+        </section>
         <button class="link" @click="tab = 'diagnosis'">查看运行诊断 <ArrowRight /></button>
       </template>
       <template v-else>
@@ -293,13 +322,13 @@ defineExpose({ inspect })
   font-weight: 600;
 }
 .body {
-  padding: 22px 25px 30px;
+  padding: 18px 24px 26px;
   overflow: auto;
   overflow-wrap: anywhere;
 }
 .title {
   gap: 11px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 .tile {
   display: grid;
@@ -324,11 +353,10 @@ defineExpose({ inspect })
 dl {
   display: grid;
   grid-template-columns: minmax(90px, 31%) 1fr;
-  row-gap: 9px;
+  row-gap: 6px;
   align-items: center;
   font-size: 13px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
 }
 dt {
   color: var(--muted);
@@ -350,7 +378,47 @@ dd code {
   background: var(--hover);
   border-radius: 4px;
 }
-.explain,
+.explain {
+  background: var(--surface);
+  padding: 12px 15px;
+  border-radius: 8px;
+  border-left: 3px solid var(--primary);
+}
+.explain p {
+  line-height: 1.65;
+  margin-top: 5px;
+}
+.failures {
+  margin-top: 18px;
+}
+.failures h3 {
+  margin-bottom: 6px;
+}
+.failures h3 small {
+  font-weight: 450;
+}
+.failures button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 35px;
+  font-size: 12.5px;
+  gap: 10px;
+  padding: 0 9px;
+}
+.failures button[aria-current] {
+  background: var(--selected);
+  color: var(--primary);
+}
+.failures button code:first-of-type {
+  min-width: 43px;
+  text-align: left;
+}
+.failures button svg {
+  width: 14px;
+}
+.failures button svg:last-child {
+  color: var(--muted);
+}
 .rule {
   padding-top: 18px;
 }

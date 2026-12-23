@@ -25,6 +25,7 @@ from harnesslab.traces.evaluate import analyze
 
 from .examples import CASES, ROOT, example
 from .library import Library
+from .reader import reader_view
 
 
 def create_app(
@@ -110,7 +111,7 @@ def create_app(
     def show(key: str) -> Data:
         require(key in CASES, "NOT_FOUND")
         report = example(key)
-        return dict(id=digest(report), report=report)
+        return reader_view(dict(id=digest(report), report=report))
 
     @app.get("/api/library")
     def listing(req: Request) -> Data:
@@ -125,7 +126,7 @@ def create_app(
 
     @app.get("/api/library/{key}")
     def read(req: Request, key: str) -> Data:
-        return unlock(req).get(key)
+        return reader_view(unlock(req).get(key))
 
     @app.delete("/api/library/{key}")
     def discard(req: Request, key: str) -> Response:
@@ -136,9 +137,9 @@ def create_app(
         approval = req.headers.get("x-approve")
         if approval is not None:
             db = unlock(req)
-            return db.approve(analyze(source, upload=raw), approval)
+            return reader_view(db.approve(analyze(source, upload=raw), approval))
         report = analyze(source, upload=raw)
-        return dict(id=digest(report), report=report)
+        return reader_view(dict(id=digest(report), report=report))
 
     @app.post("/api/registered/{number}")
     def registered(req: Request, number: int) -> Data:

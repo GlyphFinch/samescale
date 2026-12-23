@@ -57,6 +57,7 @@ export interface TraceData {
   review?: object
 }
 export interface Report {
+  keyLines?: number[]
   id: string
   report: TraceData
   expires?: number
@@ -279,12 +280,30 @@ export function filterEvents(events: TraceEvent[], filter: Filter, query: string
 }
 export const tracks = ['message', 'command', 'edit', 'danger'] as const
 export type Track = (typeof tracks)[number]
-export type Marker = { event: TraceEvent; left: number; width: number; alt: boolean; count: number }
-export function markers(events: TraceEvent[], track: Track, max: number): Marker[] {
+export type Marker = {
+  event: TraceEvent
+  left: number
+  width: number
+  alt: boolean
+  count: number
+  before: boolean
+  after: boolean
+}
+
+// Pair on the full projected sequence. Cropping first would turn an offscreen
+// result into a missing one, and discard spans covering the whole window.
+export function markers(
+  events: TraceEvent[],
+  track: Track,
+  max: number,
+  offset = 0,
+  length = events.length,
+  position = new Map(events.map((e, i) => [e.line, i])),
+): Marker[] {
   const columns = new Map<number, Marker>()
-  const position = new Map(events.map((e, i) => [e.line, i]))
+  const end = offset + length
   let until = -1
-  for (let i = 0; i < events.length; i++) {
+  for (let i = offset; i < events.length; i++) {
     const event = events[i]
     if (
       track === 'danger'
@@ -294,26 +313,34 @@ export function markers(events: TraceEvent[], track: Track, max: number): Marker
           : event.kind !== track
     )
       continue
+    const peer = track !== 'danger' && event.pair ? position.get(event.pair) : undefined
     if (
       track !== 'danger' &&
-      ((event.state === 'started' && event.pair && position.has(event.pair)) ||
-        event.state === 'updated')
+      ((event.state === 'started' && peer !== undefined) || event.state === 'updated')
     )
       continue
-    const col = Math.floor((i * max) / events.length)
+    const first = Math.min(i, peer ?? i)
+    if (first >= end) continue
+    const start = Math.max(first, offset)
+    const last = Math.min(i, end - 1)
+    // Keep distinct starts visible when several results lie beyond the right edge.
+    const col =
+      i >= end
+        ? max + Math.floor(((start - offset) * max) / length)
+        : Math.floor(((i - offset) * max) / length)
     const found = columns.get(col)
     if (found) {
       found.count++
       continue
     }
-    const start =
-      track !== 'danger' && event.pair && event.pair < event.line ? (position.get(event.pair) ?? i) : i
     const alt = start < until
-    if (!alt) until = i + 1
+    if (!alt) until = last + 1
     columns.set(col, {
       event,
-      left: (100 * start) / events.length,
-      width: (100 * (i + 1 - start)) / events.length,
+      left: (100 * (start - offset)) / length,
+      width: (100 * (last + 1 - start)) / length,
+      before: first < offset,
+      after: i >= end,
       alt,
       count: 1,
     })

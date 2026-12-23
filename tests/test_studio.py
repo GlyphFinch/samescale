@@ -178,3 +178,20 @@ def test_library_requires_private_home(tmp_path: Path) -> None:
     tmp_path.chmod(0o755)
     with pytest.raises(Invalid, match="PRIVATE_DIRECTORY_REQUIRED"):
         Library(tmp_path)
+
+
+def test_reading_index_outside_evidence(tmp_path: Path) -> None:
+    with client(tmp_path, private=True) as c:
+        case = c.get("/api/examples/lecture").json()
+        assert case["keyLines"][-5:] == [46, 47, 49, 51, 56]
+        assert "keyLines" not in case["report"]
+        for key in ("hook", "sphinx", "sympy"):
+            assert "keyLines" not in c.get("/api/examples/" + key).json()
+        first = c.post("/api/file", headers=FILE, content=RAW).json()
+        assert first["keyLines"] == [4]
+        saved = c.post(
+            "/api/file", headers=FILE | AUTH | {"X-Approve": first["id"]}, content=RAW
+        ).json()
+        assert saved["keyLines"] == first["keyLines"]
+        assert c.get("/api/library/" + first["id"], headers=AUTH).json() == saved
+        assert b"keyLines" not in (tmp_path / "data/library.sqlite3").read_bytes()

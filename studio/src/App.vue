@@ -236,6 +236,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
+  <button v-if="data" class="skip" @click="reader?.focus()">跳至诊断区</button>
   <div class="shell" :aria-busy="busy">
     <LibraryNav v-if="side" class="rail" :active :dark :enabled :library @open="open" @action="action" />
     <div class="workspace">
@@ -291,6 +292,7 @@ onBeforeUnmount(() => {
         ref="reader"
         :line
         :report="data.report"
+        :key-lines="data.keyLines"
         :title
         :agent
         @select="select"
@@ -347,7 +349,8 @@ onBeforeUnmount(() => {
         data-focus
         type="search"
         aria-label="查找案例与操作"
-        placeholder="查找案例、报告或操作"
+        autocomplete="off"
+        placeholder="查找案例、报告或操作…"
         v-model="query"
         @input="searchIndex = 0"
         @keydown.down.prevent="highlight(1)"
@@ -419,6 +422,16 @@ onBeforeUnmount(() => {
   </Modal>
 </template>
 <style scoped>
+.skip {
+  position: fixed;
+  left: 10px;
+  top: -60px;
+  z-index: 10;
+  background: var(--paper);
+}
+.skip:focus {
+  top: 10px;
+}
 .progress {
   position: fixed;
   top: 0;
@@ -434,7 +447,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .rail {
-  width: 224px;
+  width: 232px;
   flex: none;
 }
 .workspace {
