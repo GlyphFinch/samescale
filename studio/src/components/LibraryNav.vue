@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   Search,
+  ScanLine,
   Plus,
   LockKeyhole,
   Sun,
@@ -44,6 +45,13 @@ const symbols = [ClosedCaption, GitPullRequestArrow, BookOpen, FunctionSquare]
       </button>
     </div>
     <nav>
+      <button
+        class="discovery"
+        :aria-current="active === 'issues' ? 'page' : undefined"
+        @click="$emit('open', 'issues')"
+      >
+        <ScanLine />跨运行发现
+      </button>
       <h3 class="row">历史案例 <span class="divider" /></h3>
       <button
         v-for="(item, i) in examples"
@@ -121,6 +129,9 @@ aside {
   font-size: 11.5px;
   font-weight: 450;
   color: var(--muted);
+}
+nav .discovery:not(.icon) {
+  margin-top: 9px;
 }
 nav .case:not(.icon) {
   height: 58px;

@@ -10,6 +10,8 @@ from pathlib import Path
 
 from harnesslab.traces.contracts import Data, Invalid, decode, digest, require
 
+from .collection import initialize
+
 
 def load(row: sqlite3.Row) -> Data:
     report = decode(row["payload"])
@@ -38,6 +40,14 @@ class Library:
             db.execute("""CREATE TABLE IF NOT EXISTS reports(
                 id TEXT PRIMARY KEY, origin TEXT, source TEXT NOT NULL, format TEXT NOT NULL,
                 created INTEGER NOT NULL, expires INTEGER NOT NULL, payload BLOB NOT NULL)""")
+
+            initialize(db)
+            db.execute("""CREATE TRIGGER IF NOT EXISTS withdraw AFTER DELETE ON reports
+                BEGIN
+                    DELETE FROM decisions WHERE report=OLD.id;
+                    DELETE FROM suites WHERE id IN (SELECT suite FROM members WHERE report=OLD.id);
+                    DELETE FROM members WHERE suite NOT IN (SELECT id FROM suites);
+                END""")
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:

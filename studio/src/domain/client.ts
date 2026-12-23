@@ -1,6 +1,8 @@
 import type { Report, Library } from './trace'
 export type Input = File | number
 const errors: Record<string, string> = {
+  NOT_ELIGIBLE: '请重新核对所选案例和裁定状态。',
+  INVALID_REQUEST: '提交内容不完整，请刷新后重试。',
   LOCKED: '口令无效，请重新解锁。',
   SIZE_LIMIT: '请选择非空且不超过 32 MB 的轨迹。',
   LINE_LIMIT: '最多支持 50,000 条记录。',
@@ -19,12 +21,13 @@ export async function request<T>(
   path: string,
   token = '',
   method = 'GET',
-  body?: File,
+  body?: File | string,
   approval?: string,
 ): Promise<T> {
   const headers: Record<string, string> = { 'X-SameScale': 'studio' }
   if (token) headers.Authorization = 'Bearer ' + token
-  if (body) headers['Content-Type'] = 'application/octet-stream'
+  if (body)
+    headers['Content-Type'] = typeof body === 'string' ? 'application/json' : 'application/octet-stream'
   if (approval) headers['X-Approve'] = approval
   const response = await fetch('/api/' + path, {
     method,
