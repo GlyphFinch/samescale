@@ -1,6 +1,7 @@
 """Run against a disposable Studio instance, never a user's library."""
 
 import argparse
+import hashlib
 import json
 import os
 import secrets
@@ -288,6 +289,7 @@ def execute(page, url, key, out, run):
         page.locator(".related").click()
         expect(page.locator(".entry")).to_have_count(4)
         click("清空搜索")
+        expect(page.locator("#event-18")).to_be_in_viewport(ratio=0.95)
         click("切换深色")
         click("运行诊断")
         shot("exec-diagnosis")
@@ -295,9 +297,16 @@ def execute(page, url, key, out, run):
         click("导出报告")
     export = json.loads(dl.value.path().read_text())
     assert export["report"]["delivery"]["verdict"] == "NOT_VERIFIED"
+    canonical = json.dumps(export["report"], sort_keys=True, separators=(",", ":"), allow_nan=False)
+    assert hashlib.sha256(canonical.encode()).hexdigest() == export["id"]
     if run:
         assert export["report"]["summary"]["recovered"] == 1
-        assert export["id"].startswith("74afee20")
+        assert export["id"] == "74afee20965036814496d9b2c45bb343b0da17897e4991abd53cbb8befd91c45"
+        assert hashlib.sha256(run.read_bytes()).hexdigest() == export["report"]["source"]
+        print(
+            "PASS selected L18 visible after clearing search, full P1 approval and source verified",
+            flush=True,
+        )
     click("删除报告")
     click("确认删除")
     selected("#46")

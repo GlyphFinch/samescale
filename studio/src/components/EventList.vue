@@ -68,8 +68,10 @@ async function reveal(n: number) {
   await nextTick()
   locate()
 }
-watch([filter, query], () => {
-  rows.value.scrollToOffset(0)
+watch([filter, query], async () => {
+  await nextTick()
+  if (filtered.value.some((event) => event.line === props.line)) locate()
+  else rows.value.scrollToOffset(0)
 })
 watch(
   () => props.line,

@@ -1,5 +1,15 @@
 # SameScale
 
+## SameScale 2.0 · 本机轨迹诊断
+
+在 v2 工作树运行 **`./samescale`**，打开 [Studio](http://127.0.0.1:48715)。首次需要 uv、Python 3.12.14、Node 24.18.1 至 24.x 及依赖源或缓存。直接观察真实历史案例，或选择一份已获准的 Codex JSONL。临时模式无需数据库服务和模型密钥。用 `./samescale --private` 启用单人报告库。
+
+[使用与隐私](docs/v2/P15.md) · [重构前后截图](docs/qa/studio-p15-20261223/README.md) · [设计系统](studio/DESIGN.md) · [研究与取舍](docs/v2/P15_RESEARCH.md)
+
+## 旧版产品与历史材料
+
+下方视频、部署、验收说明和 1.0 工程命令有各自的适用范围。P1 CLI 仍可离线使用。
+
 [![Sphinx-7748 视频封面：Agent 自报 PASS，独立验收未通过，12/14 项检查通过](https://getsamescale.com/demo-film-20261015/poster.webp)](https://getsamescale.com/demo-film-20261015/samescale-demo.mp4)
 
 **AI Coding Agent 评测与验收平台** · *AI Coding Agent Evaluation & Acceptance Platform*
