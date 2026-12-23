@@ -23,9 +23,11 @@ from harnesslab.traces.contracts import (
     decode,
     digest,
     require,
+    sha,
     snapshot,
 )
 from harnesslab.traces.evaluate import analyze
+from samescale.comparison import review as compare_experiment
 
 from .collection import Decision, Selection, initialize, operate, state
 from .discovery import archive
@@ -239,6 +241,44 @@ def create_app(
         except (ValueError, RecursionError):
             raise Invalid("INVALID_REQUEST") from None
         return await run_in_threadpool(apply, req, area, op)
+
+    @app.get("/api/experiment/example/{key}")
+    def example_comparison(key: str) -> Data:
+        require(key in ("first", "second", "history"), "NOT_FOUND")
+        folder = ROOT / "docs/qa/samescale-p3-20261223"
+        first = decode(snapshot(folder / "batch.json"))
+        second = decode(snapshot(folder / "review.json"))
+        require(
+            first["id"] == "f05c44e9887b340914647e5e8d73ed9a93eff15d9f81092480c0396f9ccb744f"
+            and second["id"] == "fe369d31b997fdccca36a696f39108b70c3ede0927f727cc388a93dd42e1757d",
+            "DAMAGED",
+        )
+        result = compare_experiment(
+            {"first": first, "second": second, "history": {"history": [first, second]}}[key]
+        )
+
+        audit = snapshot(folder / "audit.json")
+        probe = snapshot(folder / "probe.json")
+        require(
+            sha(audit) == "ba2eb87e7672609f9e40bfce5355f5bec9598931e26d45f2c2f20724b87957ce"
+            and sha(probe) == "965d5d2e9acce8e07e2ef6fa0236531c3ce7768f0d151b98f66cf7ae493c72f6",
+            "DAMAGED",
+        )
+        result["prior_cli"] = decode(audit)["cli"]
+        result["probe"] = sha(probe)
+        return result
+
+    @app.post("/api/experiment/compare")
+    async def compare_upload(req: Request) -> Data:
+        require(req.headers.get("content-type") == "application/json", "INVALID_TYPE")
+        body = bytearray()
+        async for part in req.stream():
+            require(len(body) + len(part) <= 1_000_000, "SIZE_LIMIT")
+            body.extend(part)
+        try:
+            return await run_in_threadpool(compare_experiment, decode(bytes(body)))
+        except (ValueError, TypeError, KeyError, RecursionError):
+            raise Invalid("INVALID_EXPERIMENT") from None
 
     if assets.is_dir():
         app.mount("/", StaticFiles(directory=assets, html=True))

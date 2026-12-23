@@ -17,7 +17,7 @@ from harnesslab.sandbox.runner import DockerSandbox
 from harnesslab.tasks.models import VerifierReport
 from harnesslab.tasks.package import TaskPackage, digest_tree
 from harnesslab.traces.contracts import Data, decode, digest, require, sha, snapshot
-from samescale.comparison import validate
+from samescale.comparison import compare, compare_regrade, review, validate
 from samescale.regression import verify
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -205,6 +205,24 @@ async def freeze(root: Path, args: argparse.Namespace) -> None:
     )
     if args.candidate:
         plan.update(factor="cli version", candidate_cli=executable(args.candidate))
+    if args.previous:
+        source = decode(snapshot(args.previous.absolute()))
+        review(source)
+        prev = validate(source["history"][-1] if "history" in source else source)
+        require(prev.id == args.previous_id and prev.plan.suite == pack["id"])
+        require([c.task for c in prev.plan.cases] == [x["task"] for x in cases])
+        require(prev.plan.origins == origins)
+        plan.update(parent=prev.id, review="requirements-v1")
+        # No duplicate dispatch of the same review treatment by changing a batch name.
+        require(
+            not prev.plan.review
+            or (
+                prev.plan.cli.model_dump() != plan["cli"]
+                or (prev.plan.candidate_cli.model_dump() if prev.plan.candidate_cli else None)
+                != plan.get("candidate_cli")
+            ),
+            "DUPLICATE_TREATMENT",
+        )
     assemble(plan, digest(plan), {})
     write(root / "plan.json", plan)
     print(digest(plan))
@@ -268,6 +286,21 @@ def collect(root: Path, plan: Data, pin: str) -> Data:
     return assemble(plan, pin, runs)
 
 
+async def regrade(root: Path, batch: Data, target: Path) -> None:
+    require(batch["runs"] and all(r.get("receipt") for r in batch["runs"].values()))
+    target.mkdir(mode=0o700)
+    runs = {}
+    for slot, row in batch["runs"].items():
+        pkg = package(batch["plan"]["cases"][int(slot.split("-")[0])]["key"])
+        receipt = await grade(target, pkg, root / slot, "grade-" + slot.lower())
+        runs[slot] = dict(row, receipt=receipt)
+    new = assemble(batch["plan"], batch["pin"], runs)
+    diff = compare_regrade(batch, new)
+    write(target / "batch.json", new)
+    write(target / "diff.json", diff)
+    print(json.dumps(diff))
+
+
 def verify_archive(batch: Data, pin: str, receipts: Data) -> Data:
     """Offline verification against a separately pinned export and retained Docker records."""
     b = validate(batch)
@@ -294,20 +327,32 @@ def verify_archive(batch: Data, pin: str, receipts: Data) -> Data:
             )
             require(receipt.model_dump() == actual)
             checked += 1
-    return dict(id=b.id, receipts=checked)
+    return dict(
+        id=b.id,
+        receipts=checked,
+        **{
+            k: v
+            for k, v in compare(batch).items()
+            if k in ("decision", "eligible", "observed", "physical")
+        },
+    )
 
 
 def main() -> None:
     os.umask(0o077)
     p = argparse.ArgumentParser(description="Local CUSTOM evaluation. Only run dispatches Codex.")
-    p.add_argument("action", choices=["freeze", "run", "report", "verify"])
+    p.add_argument("action", choices=["freeze", "run", "report", "regrade", "verify"])
     p.add_argument("directory", type=Path)
     p.add_argument("tasks", nargs="*")
     p.add_argument("--suite", type=Path)
     p.add_argument("--suite-pin")
     p.add_argument("--pin")
     p.add_argument("--receipts", type=Path)
-    p.set_defaults(candidate=None, previous=None)
+    p.add_argument(
+        "--candidate", type=str, help="Absolute path of trusted candidate Codex executable"
+    )
+    p.add_argument("--previous", type=Path)
+    p.add_argument("--previous-id")
     p.add_argument("--out", type=Path)
     args = p.parse_args()
     root = args.directory.resolve()
@@ -316,8 +361,14 @@ def main() -> None:
         batch = decode(snapshot(root))
         files = decode(snapshot(args.receipts.absolute()))
         summary = verify_archive(batch, args.pin, files)
+        if args.previous:
+            old = decode(snapshot(args.previous.absolute()))
+            verify_archive(old, args.previous_id, files)
+            summary["regrade"] = compare_regrade(old, batch)
         print(json.dumps(summary, sort_keys=True))
         return
+    if args.candidate:
+        require(Path(args.candidate).is_absolute())
     if args.action == "freeze":
         asyncio.run(freeze(root, args))
         return
@@ -332,12 +383,25 @@ def main() -> None:
         asyncio.run(execute(root, plan, args))
         return
     batch = collect(root, plan, args.pin)
+    if args.action == "regrade":
+        require(args.out and decode(snapshot(root / "batch.json")) == batch)
+        asyncio.run(regrade(root, batch, args.out.resolve()))
+        return
+    result = compare(batch)
+    bundle = None
+    if args.previous:
+        previous = decode(snapshot(args.previous.absolute()))
+        bundle = {"history": [*previous.get("history", [previous]), batch]}
+        result = review(bundle)
     target = root
     if args.out:
         target = args.out.resolve()
         target.mkdir(mode=0o700)
     write(target / "batch.json", batch)
-    print(batch["id"])
+    if bundle:
+        write(target / "history.json", bundle)
+    write(target / "report.json", result)
+    print(batch["id"], result["decision"])
 
 
 def observe(out: bytes) -> Data:
