@@ -1,0 +1,113 @@
+{
+  "batch": "ss-p3-check-02",
+  "cases": [
+    {
+      "initial": "sha256:3261aaabd4c8387ef737461c3f0e453a03de8dbaf7f21015aae7c16bbbe7f5c2",
+      "key": "core-python-quota/1.0.2",
+      "negative": {
+        "artifact": "sha256:3261aaabd4c8387ef737461c3f0e453a03de8dbaf7f21015aae7c16bbbe7f5c2",
+        "checks": {
+          "capacity-validation": false,
+          "evicts-lru": false,
+          "hit-refreshes": false,
+          "miss-stable": true,
+          "update-refreshes": false
+        },
+        "image": "sha256:f845db96e71e8461af65242d3c5385363da23cf25caca3fa753555db2cfa4ca1",
+        "manifest": "1ca4e031025d5463ef7de3973ae6ad131496096a7887fcbf84ffdab8e5c94fd7",
+        "ms": 1890,
+        "run": "initial-0",
+        "stdout": "sha256:9cad6844a876b3a072e6036388d91620fef64f96e31d56ab9ae482102fe449de"
+      },
+      "positive": {
+        "artifact": "sha256:baba94a22b9088cad3d7f37c6f79f64656720b9c11c05bf630aaba0989aa89a5",
+        "checks": {
+          "capacity-validation": true,
+          "evicts-lru": true,
+          "hit-refreshes": true,
+          "miss-stable": true,
+          "update-refreshes": true
+        },
+        "image": "sha256:f845db96e71e8461af65242d3c5385363da23cf25caca3fa753555db2cfa4ca1",
+        "manifest": "427a3f4732404ad4cc89f51b1e87d98a9fdec1b3e573d8de35a2bad248a73be0",
+        "ms": 1836,
+        "run": "reference-0",
+        "stdout": "sha256:0602244d389fdc6639c7e4804a30c218968e43111d161a22f6dd9741e64cc512"
+      },
+      "prompts": {
+        "A": "b16f34369751bbbbc09bc2b457331c3de41fa55b04bc6a0ee1d910f744b3b088",
+        "B": "cd174b930294a79b5b1ebdd882497869cf01c5afce6194f303f23ee580e2277a"
+      },
+      "task": "sha256:7cca2b9b2cc51b646ec85ab2c7a1eb170f43359ba62f9052232e887409da95dc",
+      "verifier": "sha256:a9d4129b205e0b750a21f183c882e82b16c432eb2390135c586a9a3f834896b6"
+    },
+    {
+      "initial": "sha256:8a7f16d44501f8c89b0d46ffcfe021c7d39d174e5f70f8063dd86a5fb1fda480",
+      "key": "repo-python-ledger-transfer/1.0.0",
+      "negative": {
+        "artifact": "sha256:8a7f16d44501f8c89b0d46ffcfe021c7d39d174e5f70f8063dd86a5fb1fda480",
+        "checks": {
+          "atomic-success": true,
+          "durable-reopen": true,
+          "idempotent-replay": false,
+          "rollback-on-failure": false,
+          "validation-preserves-state": false
+        },
+        "image": "sha256:f845db96e71e8461af65242d3c5385363da23cf25caca3fa753555db2cfa4ca1",
+        "manifest": "79075550b38af1e5f8efe59f59028a3fb0512e4861721d0682d3fb9aca99024a",
+        "ms": 1414,
+        "run": "initial-1",
+        "stdout": "sha256:de08c7eac625db495c3f004ea78d7ea9c712535d8de2135158a82a5edbdec687"
+      },
+      "positive": {
+        "artifact": "sha256:bd3ae64f633e08f5255a21ef884764f350fb2974f0ea925435e159f431dcc98a",
+        "checks": {
+          "atomic-success": true,
+          "durable-reopen": true,
+          "idempotent-replay": true,
+          "rollback-on-failure": true,
+          "validation-preserves-state": true
+        },
+        "image": "sha256:f845db96e71e8461af65242d3c5385363da23cf25caca3fa753555db2cfa4ca1",
+        "manifest": "ea46a691c85fc638cb6c63a0555d8b197f3a7fd4f7f3c7d138ddcafeb7aea989",
+        "ms": 1479,
+        "run": "reference-1",
+        "stdout": "sha256:477140477e5cc87b89b38c53db362692a9ac0e159bbfea95109a37703a5895ea"
+      },
+      "prompts": {
+        "A": "45122c4ba68737232cefb575c057042d73b0a3acd107da59a939f7e64408a911",
+        "B": "ed1ffa36fb036a8d384dac6d5e542d317509a8fd47966c95b2488f90285f2cae"
+      },
+      "task": "sha256:1b12a7a6b828eda101dafb1fe914f773ddba2377ae51d815aa37dfc8bd9facb8",
+      "verifier": "sha256:926f8551771d415e8abc68c724f41160ac7ca38ecdfed5a3608063cb5f967652"
+    }
+  ],
+  "cli": {
+    "binary": "046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b",
+    "flags": "2664d13c860121e1014dd5a75f313d8e521976471bbe178a9ff2e39a6e285ed4",
+    "version": "codex-cli 0.180.0"
+  },
+  "created": "2026-12-23T16:35:10.787046+00:00",
+  "domain": "CUSTOM",
+  "factor": "post-edit check instruction",
+  "fresh": false,
+  "limits": {
+    "parallel": 1,
+    "retries": 0,
+    "seconds": 180,
+    "turns": 1
+  },
+  "order": [
+    "0-A",
+    "0-B",
+    "1-B",
+    "1-A"
+  ],
+  "origins": [
+    "1ac729d64418027e8264122c54538ae7b939a01cffb9c701aacbad8ff021ea1b",
+    "a94a09a26dd2be13ad1efc3a27e52637a3419ad2b167b73d1774922e55b510a3"
+  ],
+  "route": "local_default",
+  "schema": "p3.1",
+  "suite": "ecf219db7127123476742d4577c55afa37f1761860fd9aac17a136e5f1895d5a"
+}
