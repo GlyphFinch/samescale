@@ -34,3 +34,6 @@ frontend/node_modules/
 frontend/dist/
 .phase-i-test-artifacts/
 .phase-i-test-runtime/
+studio/node_modules/
+studio/dist/
+studio/.venv/

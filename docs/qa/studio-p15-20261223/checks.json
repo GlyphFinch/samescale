@@ -1,0 +1,151 @@
+{
+  "baseline": "5385846ea722888f299830089f376d57527d3ff4",
+  "implementation": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+  "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+  "gates": {
+    "quality": {
+      "start": "2026-12-23T09:54:53Z",
+      "end": "2026-12-23T09:54:57Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "output": [
+        "All checks passed!",
+        "11 files already formatted",
+        "Success: no issues found in 10 source files"
+      ],
+      "log_sha256": "aa0cb01a925c93a81ecb6eda25ac716187ba9997a538c2452797727b3427fc12"
+    },
+    "isolated": {
+      "start": "2026-12-23T09:54:53Z",
+      "end": "2026-12-23T09:54:55Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "collected": 15,
+      "passed": 15,
+      "files": [
+        "test_studio.py"
+      ],
+      "log_sha256": "de7448febf4c94a61c2c6c791e9d03f88b805c403d50d5afb991dc8a6e1a9ed5"
+    },
+    "regression": {
+      "start": "2026-12-23T09:54:57Z",
+      "end": "2026-12-23T09:55:35Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "collected": 315,
+      "passed": 315,
+      "files": [
+        "test_analyst_contracts.py",
+        "test_analyst_model_bindings.py",
+        "test_analyst_sessions.py",
+        "test_analyst_showcase.py",
+        "test_blueprint_reality_audit.py",
+        "test_ci_routing.py",
+        "test_custom_eval.py",
+        "test_episodes.py",
+        "test_external_evidence.py",
+        "test_external_evidence_generic.py",
+        "test_external_evidence_p1.py",
+        "test_native_hooks.py",
+        "test_studio.py",
+        "test_traces.py",
+        "test_verified_hook_synthetic.py"
+      ],
+      "log_sha256": "329a531287591aa3f5851bff69ded2b6251b93e800071e375d40719f5ddc9794"
+    },
+    "build": {
+      "start": "2026-12-23T09:54:55Z",
+      "end": "2026-12-23T09:55:03Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "log_sha256": "dfe9d402b007825ebaa33bb3df67a4977596df6893c288e5712fe67e02bf6401"
+    },
+    "studio-ui": {
+      "start": "2026-12-23T09:54:53Z",
+      "end": "2026-12-23T09:54:56Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "passed": 17,
+      "collected": 17,
+      "log_sha256": "0554b702d638b68346c1fd1a85bc64716a60b5c74ac98709dedb62b1d5925cff"
+    },
+    "legacy-ui": {
+      "start": "2026-12-23T09:54:53Z",
+      "end": "2026-12-23T09:55:02Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "passed": 282,
+      "collected": 282,
+      "log_sha256": "ee827bbb4d1eeec2f00e9bc6655cd7d07fac7655f6892ccadf6b879c11f9e3d1"
+    },
+    "browser": {
+      "start": "2026-12-23T09:55:03Z",
+      "end": "2026-12-23T09:55:12Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "observations": [
+        "Chromium 156.0.8078.4",
+        "PASS historical, responsive, chart, links, keyboard, filters, dialogs, theme. Full rows 11",
+        "PASS malformed, sparse session, separate channels, synthetic 50000-event browser trace",
+        "PASS approved real exec file selection and claim jump",
+        "PASS selected L18 visible after clearing search, full P1 approval and source verified",
+        "PASS registered preview, approval, lock, reopen, export, delete, zero external requests"
+      ],
+      "log_sha256": "39cc70e4025e35d9328948c9fb138d3f4235d4112aaf33b3a30ffd94b7ae0b96"
+    },
+    "temporary": {
+      "start": "2026-12-23T09:55:24Z",
+      "end": "2026-12-23T09:55:26Z",
+      "commit": "8ca8ed3d82a7beaba95af6074f440729bc69a622",
+      "tree": "390a826089b0b0e949801a129751a6ba1ec91a66",
+      "exit": 0,
+      "observations": [
+        "PASS default ./samescale startup, temporary mode, built-in example and real exec file import"
+      ],
+      "log_sha256": "633de0eb7ff07879300b45f46400403a5ee9aada3205a38ef9464cc36084dab6"
+    }
+  },
+  "protected": {
+    "equal": true,
+    "before_file_count": 442,
+    "after_file_count": 442
+  },
+  "images": {
+    "after-exec-1440.png": "45d89a7791f2e198a60219273fface5b142cb0aad13de2fdd446b0166a754134",
+    "after-exec-390.png": "812c65c95d64517605e2011a5643c8b2956370b1effc82541eb85b3f5cdfeffd",
+    "after-subtitle-1440.png": "6341d535cf0b189f300c74da1ad67e4eb44d09e35f97c7a3bae6a9b5da07e7a9",
+    "after-subtitle-390.png": "b7ed7c5c47182c66c252030b67d93cf96cc7963b466ed647800ae6cfd48fde31",
+    "before-exec-1440.png": "6d6046fae21edb84c9831e97814cfbe8b59c22cb3af237503efa6769749c91a0",
+    "before-exec-390.png": "8117f7a6dcd58fc4b60ec07beb5537a84b1a4700458534220cdee3cc5998002c",
+    "before-subtitle-1440.png": "c1a6d27fd90e898292dfb10e169836cb1287db4838ac36cc90f218f4566ff9ec",
+    "before-subtitle-390.png": "c65851f956276700815c8876b812143ac53bb74c266952a4983152e69235dbf7",
+    "compare-1440.png": "c4f4ab56f4c354e56b0c994451b5c950d6c60e022768e6c491b5877a5173efe3",
+    "compare-390.png": "7dad52f41a3d7fd156f0e6648799596eb21bd489e4e6818a2bf35cf4514b100a",
+    "exec-diagnosis.png": "79267862e3a99e4569807683b8b72ce95dfafa04a827f79db235a783bc863266",
+    "hook.png": "abdebf33f78db965fde586b47fb3d3a6573ed54859229edd685238942a6ee9e0",
+    "summary-dark.png": "2529c6ad509e43ce5096d465cea70f8fe99fde31f7c3e34eafac246132693ca3"
+  },
+  "parity": [
+    {
+      "format": "normalized",
+      "bytes": 174978,
+      "events": 56,
+      "kind_unknown": "c64cec22ab7b4bf791592277ee30fab3bed4b8bca3ab7924a773d2cb698ad68f",
+      "kind_declared_real": "e0aefecc8d5787db929743a1f7c59bfb389ff532eb4d7e78316728b77376e4d3"
+    },
+    {
+      "format": "exec",
+      "bytes": 2907,
+      "events": 21,
+      "kind_unknown": "2d2a27c33c989f41e7b9f5879e087f86aae84d76c8cb078afef7ef65241c611b",
+      "kind_declared_real": "74afee20965036814496d9b2c45bb343b0da17897e4991abd53cbb8befd91c45"
+    }
+  ]
+}

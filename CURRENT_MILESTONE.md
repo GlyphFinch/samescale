@@ -1,5 +1,16 @@
 # SameScale Product — Current Milestone
 
+## SameScale 2.0 P1.5 · Studio 本机单次诊断 · 2026-12-23 UTC
+
+[启动与隐私](docs/v2/P15.md) · [设计研究](docs/v2/P15_RESEARCH.md) · [设计系统](studio/DESIGN.md) · [前后对照和验收](docs/qa/studio-p15-20261223/README.md) · [版本与检查](docs/qa/studio-p15-20261223/checks.json)
+
+公开分支接续 S1 的 `e0d7fa9`。修正后的实现为 `e88da286b2`，图像和检查记录见 `a37ec0afcd`。详见[开发版本对照和 2026-12-25 隔离复验](docs/qa/studio-p15-20261223/README.md)。以下为 12 月 23 日的原始验收结论。
+
+- 从仓库根目录执行 `./samescale`。独立 Vue 客户端、回环 FastAPI 和可选 SQLite 库。文件选择、清单、审批与重开复用 P1 的证据边界。默认不依赖旧工作台、PostgreSQL 或 Docker。
+- 字幕记录以首个异常为入口，受控 exec 可复核失败、修改和成功链。Hook 显示调用配对与原有收据。SWE 第 4 和第 6 行仅作报告核对。未将同命令恢复当作交付通过。
+- 独立 AI 证据核验首轮要求补证和修正搜索后定位。复核确认八项检查记录与实现相符，按单机单次诊断范围可交付。Python 315 项通过，含独立环境另跑的同一组 15 项。新旧前端分别 17 和 282 项通过。生产构建及 Chromium 156 交互通过，冻结文件 442 项未变。
+- 真实 exec 沿用 P1 的获准受控任务。稀疏会话、长列表有合成控制。没有新增人工盲测、X1 连续样本、准确率估计或因果验证。未进入 P2。下方历史记录保留原结论。
+
 ## SameScale 2.0 P1 · 本地单次轨迹诊断可用 · 2026-12-23 UTC
 
 [接入指南](docs/v2/P1.md) · [验收记录与截图](docs/qa/trace-p1-20261223/README.md) · [版本与检查结果](docs/qa/trace-p1-20261223/checks.json)

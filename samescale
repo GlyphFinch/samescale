@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ ! -f studio/node_modules/.installed || studio/package-lock.json -nt studio/node_modules/.installed ]]; then
+  env -u SAMESCALE_POLICY -u SAMESCALE_TOKEN npm ci --prefix studio --no-fund --no-audit
+  touch studio/node_modules/.installed
+fi
+if [[ ! -e studio/dist/index.html || -n "$(find studio/src studio/public studio/{index.html,node_modules/.installed,vite.config.ts} -newer studio/dist/index.html -print -quit)" ]]; then
+  env -u SAMESCALE_POLICY -u SAMESCALE_TOKEN npm run build --prefix studio
+fi
+export PYTHONPATH="$PWD/src"
+exec uv run --project studio --locked --no-dev python -m samescale "$@"

@@ -1,5 +1,7 @@
 """Read-only, citation-bound Attribution Analyst."""
 
+from typing import TYPE_CHECKING, Any
+
 from harnesslab.analyst.backend import AnalystBackend, FakeAnalystBackend
 from harnesslab.analyst.models import (
     AnalysisRequest,
@@ -7,7 +9,19 @@ from harnesslab.analyst.models import (
     FactAssertion,
     FactOperator,
 )
-from harnesslab.analyst.service import AnalystService
+
+if TYPE_CHECKING:
+    from harnesslab.analyst.service import AnalystService
+
+
+def __getattr__(name: str) -> Any:
+    # Offline evidence readers do not need the analysis runtime or a database.
+    if name == "AnalystService":
+        from harnesslab.analyst.service import AnalystService
+
+        return AnalystService
+    raise AttributeError(name)
+
 
 __all__ = [
     "AnalysisRequest",

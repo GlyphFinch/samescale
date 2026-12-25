@@ -3,8 +3,6 @@
 from pathlib import Path
 
 from harnesslab.episodes.service import Episode
-from harnesslab.episodes.verified_hooks import read_verified_hook_bundle
-from harnesslab.external_evidence.service import replay_export
 from harnesslab.harness_lane.models import NormalizedTrace
 
 from .contracts import Source, Trace, decode, require, sha, snapshot
@@ -55,6 +53,8 @@ def normalized(raw: bytes, s: Source) -> Trace:
 
 
 def verified(raw: bytes, s: Source) -> Trace:
+    from harnesslab.episodes.verified_hooks import read_verified_hook_bundle
+
     require(
         s.bundle_sha256 == sha(raw)
         and s.required_checks
@@ -104,6 +104,8 @@ def historical(raw: bytes, s: Source) -> Trace:
     t.order = "none"
     t.gaps.add("no_trace")
     if s.format == "code_only":
+        from harnesslab.external_evidence.service import replay_export
+
         result = replay_export(raw, "sha256:" + sha(raw))
         record = data["record"]
         require(
