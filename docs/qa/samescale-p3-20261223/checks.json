@@ -1,0 +1,183 @@
+{
+  "implementation": "e19f3b025e3bbed0db5d8f70cdf78cb7884c4db5",
+  "baseline": "a6f81c9048d31d9e6a2b8479b2039a2dbd6244c7",
+  "tested": "e19f3b025e3bbed0db5d8f70cdf78cb7884c4db5",
+  "reviewed": "e19f3b025e3bbed0db5d8f70cdf78cb7884c4db5",
+  "revision": "HEAD e19f3b025e3bbed0db5d8f70cdf78cb7884c4db5\nMATCH — revision checks only",
+  "clean_before_and_after": true,
+  "exits": {
+    "vitest": 0,
+    "migrate": 0,
+    "build": 0,
+    "browser": 0,
+    "python": 0,
+    "lint": 0,
+    "format": 0,
+    "types": 0,
+    "prettier": 0,
+    "first": 0,
+    "second": 0,
+    "same1": 0,
+    "same2": 0,
+    "verify1": 0,
+    "verify2": 0,
+    "audit": 0,
+    "sameaudit": 0
+  },
+  "test_command": "uv run --locked pytest -q tests/test_comparison.py tests/test_studio.py tests/test_discovery.py tests/test_traces.py",
+  "database": "disposable postgres:17, Alembic head, removed",
+  "python": {
+    "summary": "82 passed, 1 warning in 4.58s",
+    "passed": 82,
+    "skipped": 0,
+    "failed": 0,
+    "warning": "StarletteDeprecationWarning"
+  },
+  "previous_error": {
+    "revision": "e99d050629f41f876e0d614a02968c039f84925c",
+    "summary": "80 passed, 1 warning, 1 error in 4.08s",
+    "error": "test_private_store missing DATABASE_URL"
+  },
+  "vitest": {
+    "command": "npm run test --prefix studio",
+    "summary": "Tests  28 passed (28)",
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0
+  },
+  "build": "npm run build --prefix studio (includes vue-tsc)",
+  "browser": {
+    "command": "uv run --offline --no-project --with playwright python studio/tests/comparison_browser.py OUT",
+    "summary": [
+      "Chromium 156.0.8078.4",
+      "PASS history, details, theme, navigation, upload, rejection, export, 5 widths"
+    ],
+    "widths": [
+      320,
+      390,
+      768,
+      1024,
+      1280
+    ],
+    "screenshots": {
+      "comparison.png": "8a156d5cb6d5271358eae585ea5110e4396d620ffbbe40abc56cb6274aeeadae",
+      "mobile.png": "1d8fd432029f7269a6d0c9181649d4085db5f997a48cc0d9aee20c7a383514c5",
+      "receipts.png": "894280a4006f89cb9b88cda34af6ac28e64090732e5d46682b05bde6ac253de1"
+    }
+  },
+  "independent": {
+    "method": "AI evidence and diff review",
+    "scope": "local exploratory comparison",
+    "initial": "BLOCKED",
+    "followup": "PASS",
+    "browser_rerun": "NOT_RUN",
+    "scripts_rerun": "NOT_RUN"
+  },
+  "offline": [
+    {
+      "decision": "RECONCILE",
+      "eligible": 0,
+      "id": "3a8d0ad983bcd155f08d4cb69fd4b6ba991c3db79ccc3a7a170689fdc512d624",
+      "observed": {
+        "bothFail": 1,
+        "bothPass": 1
+      },
+      "physical": {
+        "attempts": 4,
+        "costs": {},
+        "missing": {
+          "cost": 4,
+          "provider_requests": 4
+        },
+        "ms": 158229,
+        "p50": 28297,
+        "p95": 58488,
+        "usage": {
+          "cached_input_tokens": 335330,
+          "input_tokens": 380429,
+          "output_tokens": 6328,
+          "reasoning_output_tokens": 657
+        }
+      },
+      "receipts": 8,
+      "regrade": {
+        "after": "3a8d0ad983bcd155f08d4cb69fd4b6ba991c3db79ccc3a7a170689fdc512d624",
+        "before": "f05c44e9887b340914647e5e8d73ed9a93eff15d9f81092480c0396f9ccb744f",
+        "changes": [],
+        "checks_repeated": 20,
+        "decision": "UNCHANGED",
+        "new_agent_samples": 0,
+        "receipts_repeated": 4
+      },
+      "source": "local_receipts",
+      "source_authenticated": false
+    },
+    {
+      "decision": "RECONCILE",
+      "eligible": 0,
+      "id": "59c6737050473df8b76fc56decd8a4d3e1ce145c21b0ed97c0a66b8cc49c6d7b",
+      "observed": {
+        "bothFail": 1,
+        "bothPass": 1
+      },
+      "physical": {
+        "attempts": 4,
+        "costs": {},
+        "missing": {
+          "cost": 4,
+          "provider_requests": 4
+        },
+        "ms": 171941,
+        "p50": 26564,
+        "p95": 64633,
+        "usage": {
+          "cached_input_tokens": 360079,
+          "input_tokens": 399330,
+          "output_tokens": 6971,
+          "reasoning_output_tokens": 518
+        }
+      },
+      "receipts": 8,
+      "regrade": {
+        "after": "59c6737050473df8b76fc56decd8a4d3e1ce145c21b0ed97c0a66b8cc49c6d7b",
+        "before": "fe369d31b997fdccca36a696f39108b70c3ede0927f727cc388a93dd42e1757d",
+        "changes": [],
+        "checks_repeated": 20,
+        "decision": "UNCHANGED",
+        "new_agent_samples": 0,
+        "receipts_repeated": 4
+      },
+      "source": "local_receipts",
+      "source_authenticated": false
+    }
+  ],
+  "frozen": {
+    "before_file_count": 442,
+    "after_file_count": 442,
+    "equal": true
+  },
+  "docs_after_implementation": {
+    "command": "uv run --locked pytest -q tests/test_blueprint_reality_audit.py tests/test_ci_routing.py tests/test_ci_workflow_contracts.py",
+    "exit": 0,
+    "summary": "28 passed in 1.70s"
+  },
+  "log_hashes": {
+    "vitest": "e09671539735f0c0641e91ff37ad19f5e9aa3b6f5136dfb03922826cbc4e711d",
+    "migrate": "82f5ea0468a6293b30df94c31cfa25fc4159cbfbb258e60609891c5047a49d17",
+    "build": "35a6c927ee39bb5dd3a90c509ceafa9baec5e396b19999933c7f21c4d1ae02e2",
+    "browser": "954ce6eb73a48212079ed5402cade558a9b12a06e95d30df6355cf9cc95aa29a",
+    "python": "9d753291e45276bbcce21b0af6bf6297f3ad2aec7c0a4ce75a2d4261bd49acf3",
+    "lint": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "format": "f114d83b30c5c657ee43a847a45bafccaea255d82673feb87c26d252c61e29c1",
+    "types": "71144743c83babea384888a735db0c4daba3d4d7b7942b6839984bd5c21b52bb",
+    "prettier": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+    "first": "bd55c5458c05c8cd780720db1332a014944a6672d0d6e9a21e2be64a4ee61cad",
+    "second": "a4222c3ccb1ddc66bdb0b00a39759362c694c8770df33210f90ea0c6155d1963",
+    "same1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "same2": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verify1": "76918e1840b9963fa453bc13a2c438adee9a9bca1da82200f77426bbb7f9cd59",
+    "verify2": "365af719ecf5cd4808c80c16100b7e29017bf12ffcf512ff052de7ef4d063da8",
+    "audit": "ba2eb87e7672609f9e40bfce5355f5bec9598931e26d45f2c2f20724b87957ce",
+    "sameaudit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

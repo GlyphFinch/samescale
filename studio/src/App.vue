@@ -18,6 +18,7 @@ import {
 } from '@lucide/vue'
 import Modal from './design/Modal.vue'
 import Discovery from './components/Discovery.vue'
+import Comparison from './components/Comparison.vue'
 import Reader from './components/Reader.vue'
 import LibraryNav from './components/LibraryNav.vue'
 import Provenance from './components/Provenance.vue'
@@ -68,6 +69,7 @@ const keyboard = [
 const options = computed(() =>
   [
     { key: 'issues', name: '跨运行发现', desc: '评测集' },
+    { key: 'compare', name: '版本对照', desc: '真实 Agent 评测' },
     ...examples.map((x) => ({ key: x.key, name: x.name, desc: x.title })),
     ...(library.value?.items ?? []).map((x) => ({
       key: x.id,
@@ -162,6 +164,12 @@ async function evidence(area: string, group: string, key: string, n: number) {
 }
 function open(key: string, n?: number) {
   if (busy.value) return
+  if (key === 'compare') {
+    forget()
+    active.value = 'compare'
+    document.title = '版本对照 · SameScale'
+    return
+  }
   if (key === 'issues') {
     forget()
     active.value = 'issues'
@@ -274,14 +282,14 @@ onBeforeUnmount(() => {
         <button v-if="!side" class="icon wide" aria-label="展开侧栏" @click="side = true">
           <PanelLeftOpen />
         </button>
-        <span class="row crumb muted cut" v-if="active !== 'issues' && !fromIssues"
+        <span class="row crumb muted cut" v-if="!['issues', 'compare'].includes(active) && !fromIssues"
           ><span class="desktop">{{ current ? '历史案例' : '我的轨迹' }}</span
           ><ChevronRight class="desktop" /><strong class="cut">{{
             current?.name ?? (input ? '临时预览' : '本机报告')
           }}</strong></span
         >
-        <strong v-else-if="active === 'issues'" class="row crumb"
-          >工作区 <ChevronRight />跨运行发现</strong
+        <strong v-else-if="!fromIssues" class="row crumb"
+          >工作区 <ChevronRight />{{ active === 'issues' ? '跨运行发现' : '版本对照' }}</strong
         >
         <button v-else class="link" @click="open('issues')">返回发现</button>
         <div v-if="data" class="actions row push">
@@ -325,6 +333,7 @@ onBeforeUnmount(() => {
         :initial-group="returnGroup"
         @evidence="evidence"
       />
+      <Comparison v-if="active === 'compare'" />
       <Reader
         v-if="data"
         :key="active + data.id"

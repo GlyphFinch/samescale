@@ -1,0 +1,102 @@
+[
+  {
+    "batch": "ss-p3-check-02",
+    "slot": "1-A",
+    "artifact": "sha256:a59455a898c7890af3735f813cfbb1aae85b3fb72b02a1dd8f57a6119b5cabac",
+    "observed": [
+      {
+        "status": "created",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "batch": "ss-p3-check-02",
+    "slot": "1-B",
+    "artifact": "sha256:cafb0c00f0816b4c74beef9a6e16f0a8bb92dd1bcf341169ba0f20a2ffaa18a6",
+    "observed": [
+      {
+        "status": "created",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "batch": "ss-p3-review-03",
+    "slot": "1-A",
+    "artifact": "sha256:8ae0b41405f3782349975561a46fa0586e4246bab9464da333668740874dec13",
+    "observed": [
+      {
+        "status": "created",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      }
+    ]
+  },
+  {
+    "batch": "ss-p3-review-03",
+    "slot": "1-B",
+    "artifact": "sha256:f510aa73f328579a424be2de762d30da7d448dedcac53ab22ed32b413538c33d",
+    "observed": [
+      {
+        "status": "created",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      },
+      {
+        "status": "replayed",
+        "left": 53,
+        "right": 17,
+        "rows": 1
+      }
+    ]
+  }
+]

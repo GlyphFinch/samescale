@@ -16,6 +16,7 @@ const errors: Record<string, string> = {
   UNAVAILABLE: '本机服务暂时不可用，请检查终端。',
   DAMAGED: '报告完整性检查失败。',
   INVALID_POLICY: '无法读取本机来源清单。',
+  INVALID_EXPERIMENT: '实验包校验失败。请核对计划、运行意图与独立收据。',
 }
 export async function request<T>(
   path: string,
