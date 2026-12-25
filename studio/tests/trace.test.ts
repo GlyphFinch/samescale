@@ -111,3 +111,66 @@ test('DESIGN.md normative light colors match executable design tokens', () => {
   expect(tokens.length).toBeGreaterThan(14)
   for (const [, name, color] of tokens) expect(css).toContain('--' + name + ':' + color.toLowerCase())
 })
+
+describe('zoom clips paired spans, including sparse source lines', () => {
+  const long = Array.from({ length: 50 }, (_, i) => ({ ...events[0], line: i * 10 + 1 }))
+  long[1] = { ...events[1], line: 11, pair: 441 }
+  long[44] = { ...events[2], line: 441, pair: 11 }
+  test.each([
+    [0, false, true, 23],
+    [10, true, true, 24],
+    [26, true, false, 19],
+  ] as const)('window from %i', (start, before, after, size) => {
+    const result = markers(long, 'command', 320, start, 24)
+    expect(result).toHaveLength(1)
+    expect(result[0]).toMatchObject({ before, after, event: { line: 441, state: 'failed' } })
+    expect(result[0].width).toBeCloseTo((size * 100) / 24)
+    expect(markers(long, 'danger', 320, start, 24)).toHaveLength(after ? 0 : 1)
+  })
+  test('missing result stays distinct', () => {
+    const input = [...long]
+    input[7] = { ...events[1], line: 71, pair: undefined }
+    expect(markers(input, 'command', 320, 0, 24)[0]).toMatchObject({
+      before: false,
+      after: false,
+      event: { line: 71, state: 'started' },
+    })
+  })
+})
+
+test('both themes define the same roles and readable text on the reading surfaces', () => {
+  const css = readFileSync('src/design/system.css', 'utf8')
+  const themes = [...css.matchAll(/:root[^{]*\{([^}]+)\}/g)]
+    .slice(0, 2)
+    .map(([, body]) =>
+      Object.fromEntries(
+        [...body.matchAll(/--([a-z-]+):\s*#([a-f\d]{6});/gi)].map(([, k, v]) => [k, v]),
+      ),
+    )
+  expect(Object.keys(themes[1]).sort()).toEqual(Object.keys(themes[0]).sort())
+  function luminance(hex: string) {
+    const [r, g, b] = hex
+      .match(/../g)!
+      .map((v) => Number.parseInt(v, 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  for (const tokens of themes) {
+    for (const role of [
+      'ink',
+      'text',
+      'muted',
+      'primary',
+      'danger',
+      'warn',
+      'edit',
+      'command',
+      'message',
+      'ruler',
+    ]) {
+      const a = luminance(tokens[role])
+      const b = luminance(tokens[role === 'ruler' ? 'scope' : 'paper'])
+      expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), role).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})

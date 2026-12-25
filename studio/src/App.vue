@@ -17,6 +17,7 @@ import {
   Menu,
 } from '@lucide/vue'
 import Modal from './design/Modal.vue'
+import Discovery from './components/Discovery.vue'
 import Reader from './components/Reader.vue'
 import LibraryNav from './components/LibraryNav.vue'
 import Provenance from './components/Provenance.vue'
@@ -41,6 +42,9 @@ const token = ref(''),
   credential = ref(''),
   enabled = ref(false)
 const library = shallowRef<Library>()
+const returnGroup = ref('')
+const returnArea = ref('archive')
+const fromIssues = ref(false)
 const reader = ref<InstanceType<typeof Reader>>()
 const data = shallowRef<Report>()
 const input = shallowRef<Input>()
@@ -63,6 +67,7 @@ const keyboard = [
 ]
 const options = computed(() =>
   [
+    { key: 'issues', name: '跨运行发现', desc: '评测集' },
     ...examples.map((x) => ({ key: x.key, name: x.name, desc: x.title })),
     ...(library.value?.items ?? []).map((x) => ({
       key: x.id,
@@ -101,6 +106,8 @@ function action(k: Sheet | 'theme' | 'lock' | 'hide') {
     localStorage.setItem('theme', document.documentElement.dataset.theme)
     if (sheet.value !== 'nav') display()
   } else if (k === 'lock') {
+    returnArea.value = 'archive'
+    returnGroup.value = ''
     library.value = undefined
     token.value = ''
     clear()
@@ -134,13 +141,33 @@ function select(n: number) {
 }
 function render(key: string, result: Report, n?: number, source?: Input) {
   display()
+  fromIssues.value = false
   active.value = key
   data.value = result
   input.value = source
   select(n && result.report.events.some((e) => e.line === n) ? n : landing(result.report))
   document.title = title.value + ' · SameScale'
 }
+async function evidence(area: string, group: string, key: string, n: number) {
+  await run(async () => {
+    const item = await request<Report>(
+      (area === 'archive' ? 'archive/' : 'library/') + key,
+      area === 'archive' ? '' : token.value,
+    )
+    render(key, item, n)
+    returnArea.value = area
+    returnGroup.value = group
+    fromIssues.value = true
+  })
+}
 function open(key: string, n?: number) {
+  if (busy.value) return
+  if (key === 'issues') {
+    forget()
+    active.value = 'issues'
+    document.title = '跨运行发现 · SameScale'
+    return
+  }
   if (!examples.some((x) => x.key === key) && !library.value?.items.some((x) => x.id === key)) return
   return run(async () => {
     const demo = examples.some((x) => x.key === key)
@@ -152,6 +179,7 @@ function open(key: string, n?: number) {
   })
 }
 function forget() {
+  fromIssues.value = false
   display()
   active.value = ''
   data.value = undefined
@@ -236,6 +264,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
+  <button v-if="data" class="skip" @click="reader?.focus()">跳至诊断区</button>
   <div class="shell" :aria-busy="busy">
     <LibraryNav v-if="side" class="rail" :active :dark :enabled :library @open="open" @action="action" />
     <div class="workspace">
@@ -245,12 +274,16 @@ onBeforeUnmount(() => {
         <button v-if="!side" class="icon wide" aria-label="展开侧栏" @click="side = true">
           <PanelLeftOpen />
         </button>
-        <span class="row crumb muted cut"
+        <span class="row crumb muted cut" v-if="active !== 'issues' && !fromIssues"
           ><span class="desktop">{{ current ? '历史案例' : '我的轨迹' }}</span
           ><ChevronRight class="desktop" /><strong class="cut">{{
             current?.name ?? (input ? '临时预览' : '本机报告')
           }}</strong></span
         >
+        <strong v-else-if="active === 'issues'" class="row crumb"
+          >工作区 <ChevronRight />跨运行发现</strong
+        >
+        <button v-else class="link" @click="open('issues')">返回发现</button>
         <div v-if="data" class="actions row push">
           <button v-if="input" class="primary" @click="display(library ? 'save' : 'unlock')">
             <Save />保存
@@ -265,7 +298,7 @@ onBeforeUnmount(() => {
             <X />
           </button>
           <button
-            v-else-if="!current"
+            v-else-if="!current && !active.startsWith('row-')"
             class="icon"
             title="删除报告"
             aria-label="删除报告"
@@ -285,12 +318,20 @@ onBeforeUnmount(() => {
       <div v-if="error && !sheet" class="empty danger" role="alert">
         {{ error }} <button class="link" @click="route">重新加载</button>
       </div>
+      <Discovery
+        v-if="active === 'issues'"
+        :token
+        :initial-area="returnArea"
+        :initial-group="returnGroup"
+        @evidence="evidence"
+      />
       <Reader
         v-if="data"
         :key="active + data.id"
         ref="reader"
         :line
         :report="data.report"
+        :key-lines="data.keyLines"
         :title
         :agent
         @select="select"
@@ -347,7 +388,8 @@ onBeforeUnmount(() => {
         data-focus
         type="search"
         aria-label="查找案例与操作"
-        placeholder="查找案例、报告或操作"
+        autocomplete="off"
+        placeholder="查找案例、报告或操作…"
         v-model="query"
         @input="searchIndex = 0"
         @keydown.down.prevent="highlight(1)"
@@ -406,7 +448,9 @@ onBeforeUnmount(() => {
     </template>
     <template v-if="sheet === 'remove' || sheet === 'clear'">
       <p>
-        {{ input ? '关闭后需重新导入。' : '从本机报告库删除这份投影，无法撤销。' }}原始文件不受影响。
+        {{
+          input ? '关闭后需重新导入。' : '同时删除本库中引用此报告的裁定和冻结集，无法撤销。'
+        }}原始文件不受影响。
       </p>
       <div class="row push">
         <button @click="display()">取消</button
@@ -419,6 +463,16 @@ onBeforeUnmount(() => {
   </Modal>
 </template>
 <style scoped>
+.skip {
+  position: fixed;
+  left: 10px;
+  top: -60px;
+  z-index: 10;
+  background: var(--paper);
+}
+.skip:focus {
+  top: 10px;
+}
 .progress {
   position: fixed;
   top: 0;
@@ -434,7 +488,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .rail {
-  width: 224px;
+  width: 232px;
   flex: none;
 }
 .workspace {

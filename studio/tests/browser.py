@@ -133,16 +133,60 @@ def execute(page, url, key, out, run):
       return rect.top>=v.top&&rect.bottom<=v.bottom
     }).length""")
     assert visible >= 9
+    page.keyboard.press("Tab")
+    expect(button("跳至诊断区")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("main")).to_be_focused()
+    slider = page.get_by_role("separator")
+    slider.press("ArrowRight")
+    expect(slider).to_have_attribute("aria-valuenow", "59")
+    box = slider.bounding_box()
+    page.mouse.move(box["x"] + 5, box["y"] + 10)
+    page.mouse.down()
+    page.mouse.move(box["x"] - 110, box["y"] + 10, steps=6)
+    page.mouse.up()
+    assert int(slider.get_attribute("aria-valuenow")) < 57
+    slider.dblclick()
+    expect(slider).to_have_attribute("aria-valuenow", "57")
+    page.locator(".failures button").nth(2).click()
+    selected("#49")
+    expect(page.locator(".paired")).to_have_id("event-48")
+    click("关键事件")
+    expect(page.locator(".entry")).to_have_count(10)
+    page.locator(".inspector dd .ref").click()
+    selected("#48")
+    expect(button("关键事件")).to_have_attribute("aria-pressed", "false")
+    page.get_by_label("筛选事件").select_option("异常")
+    click("显示选中事件")
+    expect(page.locator("#event-48")).to_be_in_viewport(ratio=0.95)
+    page.locator(".failures button").first.click()
+    selected("#46")
+    print(
+        "PASS skip, resize by key and pointer, failure index, paired highlight and filter recovery",
+        flush=True,
+    )
     for width, height in [(1280, 720), (1024, 768), (768, 1024), (320, 700), (390, 844)]:
         resize(width, height)
     shot("after-subtitle-390")
     click("下一处异常")
     selected("#47")
     click("事件流 · 56")
+    click("关键事件")
+    expect(button("关键事件")).to_have_attribute("aria-pressed", "true")
+    resize(320, 700)
+    click("关键事件")
+    resize(390, 844)
     page.locator("#event-49").click()
     selected("#49")
     click("打开工作区")
     click("收起侧栏")
+    resize(1440)
+    resize(1100, 580)
+    page.reload()
+    selected("#49")
+    expect(page.locator(".plot")).to_have_count(0)
+    expect(page.locator("#event-49")).to_be_in_viewport(ratio=0.95)
+    click("活动轨迹")
     resize(1440)
     page.keyboard.press("[")
     selected("#47")
@@ -240,12 +284,42 @@ def execute(page, url, key, out, run):
         "PASS malformed, sparse session, separate channels, synthetic 50000-event browser trace",
         flush=True,
     )
+    span = [
+        dict(type="thread.started", thread_id="synthetic"),
+        dict(type="turn.started"),
+        dict(type="item.started", item=dict(type="command_execution", id="a", command="pytest")),
+        *[dict(type="item.completed", item=dict(type="agent_message", text="test"))] * 45,
+        dict(type="item.completed", item=dict(type="command_execution", id="a", exit_code=0)),
+        dict(type="turn.completed"),
+    ]
+    file(b"\n".join(json.dumps(e).encode() for e in span))
+    selected("L49")
+    click("放大选中区域")
+    expect(page.locator(".command button.before")).to_have_count(1)
+    search.fill("L26")
+    search.press("Enter")
+    selected("L26")
+    expect(page.locator(".command button.before.after")).to_have_count(1)
+    search.fill("L3")
+    search.press("Enter")
+    selected("L3")
+    expect(page.locator(".command button.after")).to_have_count(1)
+    expect(page.locator(".lane .missing")).to_have_count(0)
+    print("PASS zoomed span crossing either or both edges", flush=True)
     if run:
         click("导入轨迹")
         page.locator("input[type=file]").set_input_files(run)
         selected("L6")
         expect(page.locator(".chain")).to_contain_text("L14")
         expect(page.locator(".chain")).to_contain_text("L18")
+        click("关键事件")
+        assert page.locator(".entry").evaluate_all("rows=>rows.map(r=>r.id)") == [
+            "event-6",
+            "event-14",
+            "event-18",
+            "event-20",
+        ]
+        shot("exec-key-events")
         click("运行诊断")
         expect(page.locator(".rule").first).to_contain_text("L20")
         page.locator(".rule").first.locator("button").click()
@@ -296,6 +370,7 @@ def execute(page, url, key, out, run):
     with page.expect_download() as dl:
         click("导出报告")
     export = json.loads(dl.value.path().read_text())
+    assert set(export) == {"id", "report", "created", "expires"}
     assert export["report"]["delivery"]["verdict"] == "NOT_VERIFIED"
     canonical = json.dumps(export["report"], sort_keys=True, separators=(",", ":"), allow_nan=False)
     assert hashlib.sha256(canonical.encode()).hexdigest() == export["id"]

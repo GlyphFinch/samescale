@@ -1,0 +1,111 @@
+{
+  "revision": "f264b5f810884e8ba55d21e6d7aeab521271b2b8",
+  "tree": "05f22c8262bd6c4093ddb4cbcb675bd2deca1ac3",
+  "base": "bbda40a53ca8fda6bd9271d4f57ca8354aa19ee2",
+  "checks": {
+    "static": {
+      "start": "2026-12-23T11:48:22+00:00",
+      "end": "2026-12-23T11:48:23+00:00",
+      "exit": 0,
+      "log_sha256": "90d5db4b467afb01171023e2d59565c583476d92d5f6ba1f6ed8abf520ee9779"
+    },
+    "isolated": {
+      "start": "2026-12-23T11:48:23+00:00",
+      "end": "2026-12-23T11:48:24+00:00",
+      "exit": 0,
+      "log_sha256": "49ef19c2caf1aeb86cf01c46d877f72a27d207c7c5fab23c93ac06cdc6c95e34",
+      "passed": 16
+    },
+    "docs": {
+      "start": "2026-12-23T11:48:24+00:00",
+      "end": "2026-12-23T11:48:25+00:00",
+      "exit": 0,
+      "log_sha256": "711be229200e10cc5c4b39b7747ac127cc990889f3345fbc7314cb39e6c86d4b",
+      "passed": 13
+    },
+    "ui": {
+      "start": "2026-12-23T11:48:25+00:00",
+      "end": "2026-12-23T11:48:27+00:00",
+      "exit": 0,
+      "log_sha256": "8c3fc58049874a7c987bf44c517bb885c6f8d68c5e473ad13faca3818bbb0e9b",
+      "passed": 22
+    },
+    "build": {
+      "start": "2026-12-23T11:48:27+00:00",
+      "end": "2026-12-23T11:48:30+00:00",
+      "exit": 0,
+      "log_sha256": "68b1667abd9310722c8f5694bde511e7d66338ef988b07f3b232b91bedd256b7"
+    },
+    "browser": {
+      "start": "2026-12-23T11:48:30+00:00",
+      "end": "2026-12-23T11:48:42+00:00",
+      "exit": 0,
+      "log_sha256": "b91ee7a04b7ca3ee3e75909672ceef0d55120457d2446e194c8cee855b8140e4",
+      "observations": [
+        "Chromium 156.0.8078.4",
+        "PASS skip, resize by key and pointer, failure index, paired highlight and filter recovery",
+        "PASS historical, responsive, chart, links, keyboard, filters, dialogs, theme. Full rows 12",
+        "PASS malformed, sparse session, separate channels, synthetic 50000-event browser trace",
+        "PASS zoomed span crossing either or both edges",
+        "PASS approved real exec file selection and claim jump",
+        "PASS selected L18 visible after clearing search, full P1 approval and source verified",
+        "PASS registered preview, approval, lock, reopen, export, delete, zero external requests"
+      ]
+    },
+    "temporary": {
+      "start": "2026-12-23T11:48:42+00:00",
+      "end": "2026-12-23T11:48:44+00:00",
+      "exit": 0,
+      "log_sha256": "361eb56453c361b818d79b3ace32440249aab66602d3e02f0c6a78d591da9e85",
+      "observations": [
+        "PASS temporary, no library, real exec import"
+      ]
+    },
+    "frozen": {
+      "start": "2026-12-23T11:48:44+00:00",
+      "end": "2026-12-23T11:48:44+00:00",
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": 442
+    }
+  },
+  "previous_images_verified": 13,
+  "images": {
+    "hook.png": "7f860094f3e736ebf2f2f5d120dea9401fe90bbcf7859c279c5352e27d345150",
+    "exec-diagnosis.png": "9101fdc0ba4aae6362ca500ddbeb3c8ca5b1dff8df6ac2776b313b4cfb83ea31",
+    "exec-key-events.png": "df5a1917fa5218bac7e2042e33ac46c47a5d2886399a1067edb64b82687815e4",
+    "summary-dark.png": "51f7516aaea6437b41728c7c57808b0a5e8db138716769c4819b2067bc3433d7",
+    "after-exec-1440.png": "36bd1c7d1dbcbbb69cd33f7716c3282417318c958cbc8dbd88d8c2d822b576e0",
+    "after-exec-390.png": "e33b8a6995a8372b9c08089ce8f38aba340325e4d2c4a51ebca3f9675886d7dc",
+    "after-subtitle-390.png": "136854c78383f431662e51d53433f3197b19c283efbccd88a5244a0386b954d3",
+    "after-subtitle-1440.png": "b1bf6f44be4e960c2436f1e94c3f0f920f24f3a272899826f08ef85b35fc84bd",
+    "compare-subtitle-1440.png": "e5e92d140dc7bf532e56e752a9bf950ba2f48a0fb17a2570fe6c608ed7c74533",
+    "compare-exec-390.png": "d4f3e0812ad53056df8feb90d169c12a4b64f494588ab05100f5ffb9cf6ba539"
+  },
+  "projection_parity": [
+    {
+      "format": "normalized",
+      "kind": "unknown",
+      "id": "c64cec22ab7b4bf791592277ee30fab3bed4b8bca3ab7924a773d2cb698ad68f",
+      "events": 56
+    },
+    {
+      "format": "normalized",
+      "kind": "declared_real",
+      "id": "e0aefecc8d5787db929743a1f7c59bfb389ff532eb4d7e78316728b77376e4d3",
+      "events": 56
+    },
+    {
+      "format": "exec",
+      "kind": "unknown",
+      "id": "2d2a27c33c989f41e7b9f5879e087f86aae84d76c8cb078afef7ef65241c611b",
+      "events": 21
+    },
+    {
+      "format": "exec",
+      "kind": "declared_real",
+      "id": "74afee20965036814496d9b2c45bb343b0da17897e4991abd53cbb8befd91c45",
+      "events": 21
+    }
+  ]
+}

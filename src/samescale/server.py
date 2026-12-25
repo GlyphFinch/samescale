@@ -1,6 +1,10 @@
 """One browser origin. No jobs, provider clients, multipart spool or path input."""
 
 import secrets
+import sqlite3
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -23,8 +27,12 @@ from harnesslab.traces.contracts import (
 )
 from harnesslab.traces.evaluate import analyze
 
+from .collection import Decision, Selection, initialize, operate, state
+from .discovery import archive
 from .examples import CASES, ROOT, example
-from .library import Library
+from .library import Library, load
+from .reader import reader_view
+from .regression import verify
 
 
 def create_app(
@@ -110,7 +118,7 @@ def create_app(
     def show(key: str) -> Data:
         require(key in CASES, "NOT_FOUND")
         report = example(key)
-        return dict(id=digest(report), report=report)
+        return reader_view(dict(id=digest(report), report=report))
 
     @app.get("/api/library")
     def listing(req: Request) -> Data:
@@ -125,7 +133,7 @@ def create_app(
 
     @app.get("/api/library/{key}")
     def read(req: Request, key: str) -> Data:
-        return unlock(req).get(key)
+        return reader_view(unlock(req).get(key))
 
     @app.delete("/api/library/{key}")
     def discard(req: Request, key: str) -> Response:
@@ -136,9 +144,9 @@ def create_app(
         approval = req.headers.get("x-approve")
         if approval is not None:
             db = unlock(req)
-            return db.approve(analyze(source, upload=raw), approval)
+            return reader_view(db.approve(analyze(source, upload=raw), approval))
         report = analyze(source, upload=raw)
-        return dict(id=digest(report), report=report)
+        return reader_view(dict(id=digest(report), report=report))
 
     @app.post("/api/registered/{number}")
     def registered(req: Request, number: int) -> Data:
@@ -155,6 +163,82 @@ def create_app(
             require(len(buf) + len(chunk) <= MAX_BYTES, "SIZE_LIMIT")
             buf.extend(chunk)
         return await run_in_threadpool(process, req, Source(path=""), bytes(buf))
+
+    memory = sqlite3.connect(":memory:", check_same_thread=False)
+    memory.row_factory = sqlite3.Row
+    initialize(memory)
+    lock = threading.Lock()
+
+    @contextmanager
+    def workspace(req: Request, area: str) -> Iterator[tuple[sqlite3.Connection, dict[str, Data]]]:
+        if area == "archive":
+            with lock, memory:
+                yield memory, archive()
+        else:
+            require(area == "private", "NOT_FOUND")
+            with unlock(req).transaction() as db:
+                require(
+                    db.execute("SELECT count(*) FROM reports").fetchone()[0] <= 100, "SIZE_LIMIT"
+                )
+                require(
+                    (db.execute("SELECT sum(length(payload)) FROM reports").fetchone()[0] or 0)
+                    <= 64000000,
+                    "SIZE_LIMIT",
+                )
+                reports = {
+                    row["id"]: load(row)["report"] for row in db.execute("SELECT * FROM reports")
+                }
+                yield db, reports
+
+    @app.get("/api/issues/{area}")
+    def dashboard(req: Request, area: str) -> Data:
+        with workspace(req, area) as (conn, reports):
+            return state(conn, reports)
+
+    @app.get("/api/archive/{key}")
+    def original(key: str) -> Data:
+        records = archive()
+        require(key in records, "NOT_FOUND")
+        r = records[key]
+        return reader_view(dict(id=digest(r), report=r))
+
+    @app.get("/api/issues/{area}/suite/{key}")
+    def frozen(req: Request, area: str, key: str) -> Data:
+        with workspace(req, area) as (conn, reports):
+            item = conn.execute("SELECT payload FROM suites WHERE id=?", (key,)).fetchone()
+            require(item, "NOT_FOUND")
+            pack = decode(item["payload"])
+            verify(pack, key)
+            live = {digest(r) for r in reports.values()}
+            require(
+                all(c["synthetic"] or c["report"] in live for c in pack["cases"]), "SOURCE_CHANGED"
+            )
+            return pack
+
+    def apply(req: Request, area: str, op: Decision | Selection) -> Data:
+        with workspace(req, area) as (conn, reports):
+            return operate(conn, reports, op)
+
+    @app.post("/api/issues/{area}/{action}")
+    async def change(req: Request, area: str, action: str) -> Data:
+        require(action in ("review", "draft", "freeze"), "NOT_FOUND")
+        if area == "private":
+            unlock(req)
+        buf = bytearray()
+        async for part in req.stream():
+            require(len(buf) + len(part) <= 16000, "SIZE_LIMIT")
+            buf.extend(part)
+        try:
+            obj = decode(bytes(buf))
+            op: Decision | Selection
+            if action == "review":
+                op = Decision.model_validate(obj)
+            else:
+                op = Selection.model_validate(obj)
+                require((action == "freeze") == bool(op.approval))
+        except (ValueError, RecursionError):
+            raise Invalid("INVALID_REQUEST") from None
+        return await run_in_threadpool(apply, req, area, op)
 
     if assets.is_dir():
         app.mount("/", StaticFiles(directory=assets, html=True))

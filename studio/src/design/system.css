@@ -1,23 +1,25 @@
 :root {
   --paper: #ffffff;
-  --sidebar: #f6f7fa;
+  --sidebar: #f5f7fb;
   --surface: #f8f9fc;
   --hover: #eef1f6;
   --line: #e1e5ec;
   --subtle: #eff1f5;
   --ink: #181d2a;
   --text: #40495c;
-  --muted: #687387;
+  --muted: #58657b;
   --primary: #3557cc;
   --selected: #e9eeff;
-  --command: #5779df;
-  --message: #9464d7;
+  --command: #395fc8;
+  --message: #8051b8;
   --danger: #c13933;
   --warn: #995909;
   --edit: #087d6a;
   --coral: #e05b4b;
   --jade: #20a68b;
   --focus: #4263d5;
+  --scope: #192238;
+  --ruler: #b0bed7;
   --shadow: 0 15px 60px #101b4130, 0 2px 8px #101b4114;
   --mono: 'IBM Plex Mono', monospace;
   --radius: 7px;
@@ -26,6 +28,8 @@
 }
 :root[data-theme='dark'] {
   --paper: #16191f;
+  --scope: #0d1425;
+  --ruler: #a5b8da;
   --sidebar: #11141a;
   --surface: #1b1f27;
   --hover: #242a36;

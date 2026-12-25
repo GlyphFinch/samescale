@@ -26,11 +26,12 @@ const props = defineProps<{ report: TraceData; line: number }>()
 const emit = defineEmits<{ select: [n: number] }>()
 const titles = ['助手消息', '命令调用', '文件变更', '异常事件']
 const icons = [MessagesSquare, Terminal, FilePenLine, CircleAlert]
-const open = ref(true)
+const open = ref(!window.matchMedia?.('(min-width:741px) and (max-height:610px)').matches)
 const zoom = ref(false)
 const start = ref(0)
 const hover = ref<{ x: number; text: string }>()
-const selected = computed(() => props.report.events.findIndex((e) => e.line === props.line))
+const positions = computed(() => new Map(props.report.events.map((e, i) => [e.line, i])))
+const selected = computed(() => positions.value.get(props.line) ?? 0)
 watch([selected, zoom], ([i, zoomed]) => {
   hover.value = undefined
   if (!zoomed) start.value = 0
@@ -42,7 +43,14 @@ const windowEvents = computed(() =>
 )
 const lanes = computed(() =>
   tracks.map((t, i) => {
-    const marks = markers(windowEvents.value, t, 320)
+    const marks = markers(
+      props.report.events,
+      t,
+      320,
+      start.value,
+      windowEvents.value.length,
+      positions.value,
+    )
     return {
       key: t,
       name: titles[i],
@@ -77,7 +85,7 @@ defineExpose({ next })
         <ChartNoAxesGantt /><span>活动轨迹</span
         ><component :is="open ? ChevronDown : ChevronUp" class="muted" />
       </button>
-      <small class="muted desktop">{{ zoom ? '局部 · 24 条事件' : '按事件序号排列' }}</small>
+      <small class="muted desktop">{{ zoom ? '局部 · 24 条事件' : '按事件顺序' }}</small>
       <button
         v-if="report.events.length > 32"
         class="icon zoom"
@@ -123,11 +131,18 @@ defineExpose({ next })
           <button
             v-for="m in lane.marks"
             :key="m.event.line"
-            :aria-label="lane.name + ' ' + lineLabel(report, m.event.line)"
+            :aria-label="
+              lane.name +
+              ' ' +
+              lineLabel(report, m.event.line) +
+              (m.before ? ' · 起点在窗外' : '') +
+              (m.after ? ' · 结果在窗外' : '')
+            "
             @mouseenter="
               hover = {
                 x: Math.min(81, Math.max(19, m.left + m.width / 2)),
                 text:
+                  (m.before || m.after ? lineLabel(report, m.event.pair!) + ' → ' : '') +
                   lineLabel(report, m.event.line) +
                   ' · ' +
                   eventLabel(m.event) +
@@ -141,7 +156,9 @@ defineExpose({ next })
             :class="{
               alt: m.alt,
               active: m.event.line === line || m.event.pair === line,
-              missing: m.event.state === 'started',
+              missing: m.event.state === 'started' && !m.event.pair,
+              before: m.before,
+              after: m.after,
             }"
             :style="{ left: m.left + '%', width: m.width + '%' }"
             @click="emit('select', m.event.line)"
@@ -159,10 +176,27 @@ defineExpose({ next })
 </template>
 <style scoped>
 .activity {
-  margin: 0 var(--gutter) 22px;
-  padding: 12px 18px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  --paper: var(--scope);
+  --text: #dce4f5;
+  color-scheme: dark;
+  --ink: #ffffff;
+  --muted: var(--ruler);
+  --line: #36405b;
+  --surface: #26314a;
+  --primary: #a8c1ff;
+  --danger: #ff9a8d;
+  --coral: #ff806d;
+  --message: #c1a1ff;
+  --command: #739bff;
+  --jade: #45d2b2;
+  --hover: #354567;
+  --focus: #e8edff;
+  color: var(--text);
+  background: var(--scope);
+  margin: 0 var(--gutter) 14px;
+  padding: 9px 18px 13px;
+  border: 1px solid var(--scope);
+  border-radius: 11px;
   box-shadow: 0 1px 3px #10182806;
 }
 .tooltip {
@@ -220,10 +254,10 @@ defineExpose({ next })
   display: grid;
   grid-template-columns: 115px 1fr;
   gap: 24px;
-  padding: 24px 10px 0 0;
+  padding: 26px 12px 0 0;
 }
 .names .row {
-  height: 29px;
+  height: 27px;
   font-size: 12.5px;
 }
 .names svg {
@@ -252,25 +286,26 @@ defineExpose({ next })
   padding: 1px 5px;
 }
 .cursor {
-  border-left: 1.5px solid var(--primary);
+  border-left: 1.5px solid #d4e2ff;
+  box-shadow: 0 0 0 4px #a8c1ff15;
   z-index: 2;
 }
 .cursor code {
-  background: var(--primary);
-  color: var(--paper);
+  background: #d4e2ff;
+  color: #142453;
   border-radius: 4px;
   z-index: 4;
   white-space: nowrap;
 }
 .lane {
-  height: 29px;
+  height: 27px;
   position: relative;
   display: flex;
   align-items: center;
 }
 .lane:before {
   content: '';
-  height: 13px;
+  height: 12px;
   width: 100%;
   background: var(--surface);
   border-radius: 3px;
@@ -286,7 +321,7 @@ defineExpose({ next })
 }
 .lane i {
   background: currentColor;
-  border-radius: 3px;
+  border-radius: 2px;
   height: 12px;
   min-width: 3px;
   flex: 1;
@@ -298,10 +333,7 @@ defineExpose({ next })
     0 0 0 3px currentColor;
 }
 .lane .alt {
-  top: 7px;
   z-index: 1;
-}
-.lane .alt {
   min-height: 9px;
   top: 16px;
 }
@@ -310,18 +342,52 @@ defineExpose({ next })
   box-shadow: 0 0 0 1px var(--paper);
   filter: brightness(0.85);
 }
+.lane .before i {
+  border-radius: 0 3px 3px 0;
+  border-left: 4px double var(--paper);
+}
+.lane .after i {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: 4px double var(--paper);
+}
 .lane .missing i {
   background: var(--paper);
   border: 1px dashed currentColor;
 }
+.names .edit,
 .lane.edit {
   color: var(--jade);
 }
+.names .danger,
 .lane.danger {
   color: var(--coral);
 }
 .lane.danger i {
-  height: 14px;
+  height: 13px;
+}
+.lane.danger button i {
+  background: repeating-linear-gradient(115deg, #ffc0ac 0 2px, var(--coral) 2px 5px);
+}
+.lane button.active i {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+@media (max-height: 810px) and (min-width: 741px) {
+  .activity {
+    margin-bottom: 8px;
+    padding-block: 5px 7px;
+  }
+  .plot {
+    padding-top: 19px;
+  }
+  .lane,
+  .names .row {
+    height: 22px;
+  }
+  .lane .alt {
+    top: 12px;
+  }
 }
 @media (max-width: 740px) {
   .activity {

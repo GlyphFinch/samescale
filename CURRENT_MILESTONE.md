@@ -1,5 +1,28 @@
 # SameScale Product — Current Milestone
 
+## SameScale 2.0 P2 · 跨运行问题发现与回归集冻结 · 2026-12-23 UTC
+
+[P2 使用与实现](docs/v2/P2.md) · [研究协议](docs/v2/P2_RESEARCH.md) · [Studio 设计系统](studio/DESIGN.md) · [浏览器、样例与独立验收](docs/qa/samescale-p2-20261223/README.md)
+
+实现提交 `39424ebb436ed2f2725966e061d5b0648d5ff495`。P2 在 P1.5 Studio 上增加按来源、规则和证据范围隔离的跨运行症状归组；保留逐行证据引用、命中/对照/未判分母与人工裁定历史。可将已确认命中、明确对照和弃权项组成不可变回归套件，独立离线校验候选状态及行引用。原 `main` 保持 `e491090`。
+
+- 获准历史样本核算：SWE 30 行为 2 条自报 PASS 与实际 FAIL 冲突、20 条明确验收 PASS、8 条未判；字幕 56 个事件中有 4 个失败引用 `[46, 47, 49, 51]`；受控 exec 21 条保留 L6 失败、L14 修改、L18 同命令恢复和 L20 声明候选。Hook 的 5/5 历史收据不构成 Episode 通过或干净对照。两个真实运行不支持共同根因结论。
+- 25 项 Python P2/Studio 测试、24 项 Vitest、13 项文档/路由契约、TypeScript 检查、生产构建及 Chromium 156 主会话浏览器流程通过。主会话实际覆盖真实受控 exec、私有保存与冻结、撤回、下载，以及 320/390/768/1024/1280px。独立审查者对固定提交的静态与本地检查通过，独立浏览器为 **NOT_RUN**（其容器无 Chromium）。
+- 回归集已曝光且 `fresh=0`，没有人工双标，没有新增模型评测或 Agent 执行授权。离线 4/4 仅是以套件答案自检引用实现，不是独立质量分数。无跨项目根因、因果效应、检测准确率或通用 Agent 改进结论。详见[验收边界](docs/qa/samescale-p2-20261223/README.md)。
+
+下方 P1.5、P1 与 P0 记录保留其当时范围，不再表示当前停止点。
+
+## SameScale 2.0 P1.5 · Studio 事件阅读与诊断 · 2026-12-23 UTC
+
+[启动与隐私](docs/v2/P15.md) · [研究](docs/v2/P15_RESEARCH.md) · [设计系统](studio/DESIGN.md) · [三版截图与独立验收](docs/qa/studio-reader-20261223/README.md) · [检查记录](docs/qa/studio-reader-20261223/checks.json)
+
+从已有 Studio 的 bbda40a 继续，实施、测试和独立 AI 验收版本为 `f264b5f810884e8ba55d21e6d7aeab521271b2b8`。后续仅补文档与证据。v2 本地提交，main 保持 e491090，未推送或部署。
+
+- 新增关键事件、配对行联动、异常定位与可调分栏。修复放大后截断配对的问题。无可靠时钟时只表达顺序。索引独立于报告。两例在两种来源标记下的四份报告摘要与 P1 一致。
+- 字幕案例默认定位第 46 条失败，56 条中可筛出 10 条关键事件。受控 exec 的 21 条中可筛出 4 条，包含同命令恢复和声明候选，交付仍未验证。Hook 与 SWE 仅重读历史材料。
+- 独立环境 Python 16 项、文档与 CI 路由 13 项、Studio Vitest 22 项通过。静态检查、生产构建、Chromium 临时和私有流程通过。冻结文件 442 项未变。独立核验者另启服务复跑字幕案例，通过本机单次诊断验收。
+- 未做空缓存安装、全仓回归、远端 CI、人工盲测或新增模型评测。未验证总体准确率和因果关系，未进入 P2。
+
 ## SameScale 2.0 P1.5 · Studio 本机单次诊断 · 2026-12-23 UTC
 
 [启动与隐私](docs/v2/P15.md) · [设计研究](docs/v2/P15_RESEARCH.md) · [设计系统](studio/DESIGN.md) · [前后对照和验收](docs/qa/studio-p15-20261223/README.md) · [版本与检查](docs/qa/studio-p15-20261223/checks.json)
