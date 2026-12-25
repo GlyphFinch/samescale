@@ -29,6 +29,7 @@ from harnesslab.db.models.registry import (
     RegistryExperimentSnapshotRecord,
 )
 from harnesslab.db.models.schema_metadata import SchemaMetadata
+from harnesslab.db.models.trace import TraceReport
 
 __all__ = [
     "AnalystSessionRecord",
@@ -58,4 +59,5 @@ __all__ = [
     "LocalTaskPlanRecord",
     "RegistryExperimentSnapshotRecord",
     "SchemaMetadata",
+    "TraceReport",
 ]

@@ -19,6 +19,10 @@
 评测条件：**2026-10-14（UTC）**，外部 **Codex CLI 0.162.1**，请求模型 **gpt-6.1-sol / high**；固定题集 **25题 SWE-bench Verified + 5题 HumanEval**，每题至多一次 Agent 运行。
 有效运行主口径仅排除5题环境失败，包含20题 SWE 与5题 HumanEval。原30题口径、环境失败明细及样本局限完整保留在[评测报告](https://github.com/a27497/samescale/blob/6854e528769920a255ae3574095acf0c47f3baeb/docs/evidence/swe-full-20261014/README.md)（[PR #21](https://github.com/a27497/samescale/pull/21)）；“虚假完成”不推断欺骗意图。这次外部评测不改变产品内 REAL_CODEX 的关闭状态。
 
+## 2.0 P1 · 直接分析真实 Agent 轨迹
+
+在 v2 工作树执行 `uv run --locked harnesslab trace /absolute/run.jsonl`，可离线预览已授权的 Codex 会话或 exec JSONL。无需最终代码、数据库或模型凭据。需要点击时间线、检查失败与恢复、核对声明并保存报告时，按[轨迹诊断指南](docs/v2/P1.md)配置本机工作区，进入「轨迹诊断」。本入口只做结构化诊断，独立验收仍需可信收据。下文的代码与任务条件是 1.0 交付验收流程的前提。
+
 ## Agent 说完成了，验收依据在哪里？
 
 ![SameScale 验收摘要：原运行未报告、独立检查尚未进行，未知项与离线复核分开展示](docs/images/acceptance-summary-1440.png)

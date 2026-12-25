@@ -83,6 +83,7 @@ from harnesslab.release.v6_canary import (
 from harnesslab.sandbox.preflight import DockerPreflightError, docker_preflight
 from harnesslab.tasks.package import TaskPackageError
 from harnesslab.tasks.validation import validate_task_package
+from harnesslab.traces.cli import trace
 
 app = typer.Typer(no_args_is_help=True, help="SameScale control CLI (HarnessLab-compatible).")
 task_app = typer.Typer(no_args_is_help=True, help="Inspect and validate versioned task packages.")
@@ -117,6 +118,7 @@ release_v6_canary_app = typer.Typer(
     help="Preflight, authorize, or execute only the bounded V6 Alibaba canary.",
 )
 app.command("up")(up_command)
+app.command("trace")(trace)
 app.add_typer(diagnosis_app, name="failure-diagnosis")
 app.command("down")(down_command)
 app.command("status")(status_command)

@@ -1,0 +1,144 @@
+{
+  "tested_commit": "8e83f5213532879fe8d6d34c37569ca4b9cb155d",
+  "tested_tree": "ab7bbf4807aa4aaf8727bfb5448429412e2c7b7e",
+  "scope": "local focused checks",
+  "gates": {
+    "migration": {
+      "commit": "8e83f5213532879fe8d6d34c37569ca4b9cb155d",
+      "start": "2026-12-23T09:00:00Z",
+      "end": "2026-12-23T09:00:01Z",
+      "exit": 0
+    },
+    "regression": {
+      "commit": "8e83f5213532879fe8d6d34c37569ca4b9cb155d",
+      "start": "2026-12-23T09:00:01Z",
+      "end": "2026-12-23T09:00:32Z",
+      "exit": 0
+    },
+    "vitest": {
+      "commit": "75336223c47306df8922b5c1e35e4b3c97a9d2bc",
+      "start": "2026-12-23T08:57:50Z",
+      "end": "2026-12-23T08:58:04Z",
+      "exit": 0
+    },
+    "build": {
+      "commit": "75336223c47306df8922b5c1e35e4b3c97a9d2bc",
+      "start": "2026-12-23T08:57:50Z",
+      "end": "2026-12-23T08:58:08Z",
+      "exit": 0
+    },
+    "browserlog-first": {
+      "commit": "75336223c47306df8922b5c1e35e4b3c97a9d2bc",
+      "start": "2026-12-23T08:58:11Z",
+      "end": "2026-12-23T08:58:19Z",
+      "exit": 1
+    },
+    "browserlog": {
+      "commit": "8e83f5213532879fe8d6d34c37569ca4b9cb155d",
+      "start": "2026-12-23T09:00:05Z",
+      "end": "2026-12-23T09:00:07Z",
+      "exit": 0
+    },
+    "replay": {
+      "commit": "8e83f5213532879fe8d6d34c37569ca4b9cb155d",
+      "start": "2026-12-23T09:00:32Z",
+      "end": "2026-12-23T09:00:35Z",
+      "exit": 0
+    }
+  },
+  "pytest_modules": [
+    "tests/test_traces.py",
+    "tests/test_external_evidence.py",
+    "tests/test_external_evidence_generic.py",
+    "tests/test_external_evidence_p1.py",
+    "tests/test_native_hooks.py",
+    "tests/test_verified_hook_synthetic.py",
+    "tests/test_analyst_showcase.py",
+    "tests/test_analyst_contracts.py",
+    "tests/test_blueprint_reality_audit.py",
+    "tests/test_ci_routing.py"
+  ],
+  "passed": {
+    "tests/test_traces.py": 25,
+    "tests/test_external_evidence.py": 32,
+    "tests/test_external_evidence_generic.py": 26,
+    "tests/test_external_evidence_p1.py": 20,
+    "tests/test_native_hooks.py": 27,
+    "tests/test_verified_hook_synthetic.py": 20,
+    "tests/test_analyst_showcase.py": 4,
+    "tests/test_analyst_contracts.py": 15,
+    "tests/test_blueprint_reality_audit.py": 3,
+    "tests/test_ci_routing.py": 10
+  },
+  "p1_tests": [
+    "test_projection_is_closed_and_refuses_bad_inputs",
+    "test_session_return_is_separate",
+    "test_reviewed_checks_are_scoped",
+    "test_retry_boundaries",
+    "test_verified_failure_and_subset",
+    "test_real_hook_and_interruption_replay",
+    "test_public_report",
+    "test_code_only",
+    "test_private_store",
+    "test_unbound_risk_signals_and_secret_stripping",
+    "test_concurrent_edits_missing_pairs_and_mixed_threads",
+    "test_review_cannot_turn_arbitrary_commands_into_proof",
+    "test_session_ambiguous_completions[duplicate]",
+    "test_session_ambiguous_completions[missing]",
+    "test_session_ambiguous_completions[outside]",
+    "test_session_ambiguous_completions[overlap]",
+    "test_session_ambiguous_completions[both]",
+    "test_mixed_report_is_not_aggregated[namespace-OFFICIAL-CUSTOM]",
+    "test_mixed_report_is_not_aggregated[kind-real-synthetic]",
+    "test_mixed_report_is_not_aggregated[source_kind-synthetic-historical]",
+    "test_bad_hook_cannot_supply_verdict[timeout]",
+    "test_bad_hook_cannot_supply_verdict[zero]",
+    "test_bad_hook_cannot_supply_verdict[duplicate]",
+    "test_bad_hook_cannot_supply_verdict[mismatch]",
+    "test_public_mode_blocks_even_configured_operator"
+  ],
+  "frontend_passed": 282,
+  "replay": [
+    {
+      "format": "exec",
+      "bytes": 2907,
+      "report_sha256": "2d2a27c33c989f41e7b9f5879e087f86aae84d76c8cb078afef7ef65241c611b",
+      "events": 21
+    },
+    {
+      "format": "session",
+      "bytes": 133552,
+      "report_sha256": "70ec0bba8b030a9dda6c8d62c36a2d920777c7eb6e1bd0825fced75686846846",
+      "events": 22
+    },
+    {
+      "format": "normalized",
+      "bytes": 174978,
+      "report_sha256": "c64cec22ab7b4bf791592277ee30fab3bed4b8bca3ab7924a773d2cb698ad68f",
+      "events": 56
+    },
+    {
+      "format": "report",
+      "bytes": 33480,
+      "report_sha256": "ecee64f47c144baefbb2a4f42f264773b3a3eaaa686a948af61dc6b80d28563f",
+      "events": 0
+    },
+    {
+      "format": "hook",
+      "bytes": 6084,
+      "report_sha256": "03442359eca20b6a94170e81cc4b61b2801a775a3003b12d886b1ec81bebd654",
+      "events": 12
+    }
+  ],
+  "protection": {
+    "before_file_count": 442,
+    "after_file_count": 442,
+    "equal": true
+  },
+  "frontend_tree": "e0805d70dd690a84a9b614cc40ab8b4cbff5429f",
+  "synthetic_access_audit": [
+    "version 8e83f5213532879fe8d6d34c37569ca4b9cb155d",
+    "clean application responses, DB projection and actual Uvicorn access logs, HTTP 200/422/404 observed; synthetic source removed"
+  ],
+  "access_cleanup_note": "The audit script removed the stored report only. Synthetic fixture and policy were deleted separately and their absence checked at 09:01 UTC."
+}
